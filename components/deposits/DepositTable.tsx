@@ -71,17 +71,15 @@ export function DepositTable({
       </div>
 
       <div className={styles.tableCard}>
-        <Table>
+        <Table className={styles.table}>
           <TableHeader>
             <TableRow>
-              <TableHead>Holder name</TableHead>
+              <TableHead className={styles.holderHead}>Holder name</TableHead>
               <TableHead className={styles.numericHead}>Deposited ({shown})</TableHead>
               <TableHead className={styles.numericHead}>Remaining ({shown})</TableHead>
               <TableHead>Date received</TableHead>
               <TableHead>Location</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Recorded by</TableHead>
-              <TableHead>Notes</TableHead>
               <TableHead className={styles.actionsHead}>Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -97,14 +95,12 @@ export function DepositTable({
                   { width: "6rem" },
                   { width: "5rem" },
                   { shape: "pill", width: "4.5rem" },
-                  { width: "5rem" },
-                  { width: "6rem" },
                   { shape: "button", width: "9rem" },
                 ]}
               />
             ) : deposits.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className={styles.empty}>
+                <TableCell colSpan={7} className={styles.empty}>
                   No deposits recorded yet
                 </TableCell>
               </TableRow>
@@ -116,7 +112,18 @@ export function DepositTable({
                   onClick={() => onRowClick(d)}
                 >
                   <TableCell className={styles.holder}>
-                    {d.holder_name}
+                    <button
+                      type="button"
+                      className={styles.holderBtn}
+                      title={d.holder_name}
+                      aria-label={`View deposit details for ${d.holder_name}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRowClick(d);
+                      }}
+                    >
+                      {d.holder_name}
+                    </button>
                   </TableCell>
                   <TableCell className={styles.numeric}>
                     {money.format(d.amount_usd, "USD")}
@@ -128,12 +135,6 @@ export function DepositTable({
                   <TableCell>{d.location || "—"}</TableCell>
                   <TableCell>
                     <DepositStatusBadge deposit={d} />
-                  </TableCell>
-                  <TableCell className={styles.notes}>
-                    {d.recorded_by || "—"}
-                  </TableCell>
-                  <TableCell className={styles.notes}>
-                    {d.notes || "—"}
                   </TableCell>
                   <TableCell>
                     <div className={styles.actions}>

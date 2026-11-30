@@ -59,7 +59,26 @@
   background: var(--kayd-surface-sunken);
 }
 
+/* One line everywhere; below ~56rem the card scrolls sideways instead. */
+.table {
+  min-width: 56rem;
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+/* Holder name takes the spare width and truncates only when very long. */
+.holderHead {
+  width: 100%;
+}
+
 .holder {
+  max-width: 0;
+  min-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: var(--kayd-font-weight-semibold);
   color: var(--kayd-night-shadow);
 }
@@ -68,15 +87,6 @@
 .numericHead {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.notes {
-  max-width: 240px;
-  color: var(--kayd-text-muted);
-  font-size: var(--kayd-font-size-md);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .actionsHead {
@@ -107,4 +117,30 @@
   text-align: center;
   color: var(--kayd-text-subtle);
   padding: 2.25rem 0;
+}
+
+.holderBtn {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+  border-radius: var(--kayd-radius-sm, 4px);
+}
+
+.holderBtn:hover {
+  text-decoration: underline;
+}
+
+.holderBtn:focus-visible {
+  outline: 2px solid var(--kayd-night);
+  outline-offset: 2px;
 }

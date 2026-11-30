@@ -7,6 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogClose,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase";
@@ -119,6 +121,7 @@ export function DepositDetailModal({
   onRelease,
 }: DepositDetailModalProps) {
   const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+  const [notesOpen, setNotesOpen] = useState(false);
   const money = useMoney();
   // Deposits are stored in USD; amounts follow the display switch.
   const fmt = (usd: number) => money.format(usd, "USD");
@@ -145,6 +148,8 @@ export function DepositDetailModal({
   }, [open, deposit]);
 
   if (!deposit) return null;
+
+  const hasNotes = Boolean(deposit.notes && deposit.notes.trim());
 
   const isHeld = deposit.status === "held";
   const trail =
@@ -211,13 +216,38 @@ export function DepositDetailModal({
             )}
           </div>
 
-          {/* Notes */}
-          {deposit.notes && (
-            <div className={styles.notesBlock}>
-              <span className={styles.label}>Notes</span>
-              <p className={styles.notesText}>{deposit.notes}</p>
-            </div>
-          )}
+          {/* Notes: opened from a button, read-only */}
+          <div className={styles.notesBlock}>
+            <Dialog open={notesOpen} onOpenChange={setNotesOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={styles.notesBtn}
+                  disabled={!hasNotes}
+                >
+                  {hasNotes ? "Notes" : "No notes"}
+                </Button>
+              </DialogTrigger>
+              {hasNotes && (
+                <DialogContent className={styles.notesDialog}>
+                  <DialogHeader>
+                    <DialogTitle className={styles.title}>Notes</DialogTitle>
+                    <DialogDescription className={styles.subtitle}>
+                      {deposit.holder_name}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <p className={styles.notesText}>{deposit.notes}</p>
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline" size="sm">
+                      Close
+                    </Button>
+                  </DialogClose>
+                </DialogContent>
+              )}
+            </Dialog>
+          </div>
 
           {/* History */}
           <div className={styles.historyBlock}>

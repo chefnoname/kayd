@@ -90,7 +90,20 @@
   gap: 0.25rem;
 }
 
+.notesBtn {
+  align-self: flex-start;
+}
+
+.notesDialog {
+  max-width: 420px;
+  width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
 .notesText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-size: var(--kayd-font-size-md);
   color: var(--kayd-text-muted);
   margin: 0;
