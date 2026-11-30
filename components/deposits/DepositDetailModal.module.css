@@ -1,6 +1,8 @@
 .content {
-  max-width: 520px;
+  max-width: 560px;
   width: 90vw;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .title {
@@ -19,6 +21,18 @@
   flex-direction: column;
   gap: 1.25rem;
   margin-top: 0.25rem;
+}
+
+.heroBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.heroSub {
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .hero {
@@ -98,18 +112,90 @@
   background: var(--kayd-night-shadow);
 }
 
-.badgeHeld {
-  background: var(--kayd-info-bg);
-  color: var(--kayd-info);
-  border-color: var(--kayd-info-border);
-  white-space: nowrap; /* pill text never wraps or overflows */
-  flex-shrink: 0;
+.historyBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.badgeReleased {
-  background: var(--kayd-success-bg);
+.historyMessage {
+  margin: 0;
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-subtle);
+}
+
+.historyError {
+  margin: 0;
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-danger);
+}
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--kayd-sand-200);
+  border-radius: var(--kayd-radius-md);
+  overflow: hidden;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--kayd-sand-200);
+}
+
+.entry:first-child {
+  border-top: none;
+  background: var(--kayd-sand-50);
+}
+
+.entryMain,
+.entryMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.entryTitle {
+  font-size: var(--kayd-font-size-md);
+  font-weight: var(--kayd-font-weight-semibold);
+  color: var(--kayd-night-shadow);
+}
+
+.entryChange {
+  font-size: var(--kayd-font-size-md);
+  font-weight: var(--kayd-font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.in {
   color: var(--kayd-success);
-  border-color: var(--kayd-success-border);
-  white-space: nowrap; /* pill text never wraps or overflows */
-  flex-shrink: 0;
+}
+
+.out {
+  color: var(--kayd-night-shadow);
+}
+
+.entryMeta {
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-subtle);
+}
+
+.entryBalance {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--kayd-text-muted);
+  font-weight: var(--kayd-font-weight-medium);
+}
+
+.entryNote {
+  margin: 0.1rem 0 0;
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-muted);
+  line-height: 1.45;
 }

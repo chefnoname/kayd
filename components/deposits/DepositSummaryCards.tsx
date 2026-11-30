@@ -26,7 +26,9 @@ export function DepositSummaryCards({
         </CardHeader>
         <CardContent>
           <div className={styles.value}>{formatUSD(totalHeldUSD)}</div>
-          <p className={styles.hint}>Sum of all currently-held deposits.</p>
+          <p className={styles.hint}>
+            Remaining balance across deposits still held, after releases.
+          </p>
         </CardContent>
       </Card>
 
@@ -36,7 +38,9 @@ export function DepositSummaryCards({
         </CardHeader>
         <CardContent>
           <div className={styles.value}>{activeCount}</div>
-          <p className={styles.hint}>Count of deposits with status “held”.</p>
+          <p className={styles.hint}>
+            Deposits with money still held, including part-released ones.
+          </p>
         </CardContent>
       </Card>
     </div>
