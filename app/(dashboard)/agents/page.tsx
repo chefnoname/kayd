@@ -114,7 +114,7 @@ export default function AgentsPage() {
     setAgents(
       (agentRows ?? []).map((r: any) => {
         const balance = Number(r.balance_usd);
-        // Same function the detail panel's breakdown uses, so they always agree.
+        // Same formula as the stored daily history (public.agent_rate_pl()).
         const profitLoss = computeRateProfitLoss(
           balance,
           lastDepositRate[r.id] ?? null,

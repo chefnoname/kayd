@@ -26,6 +26,12 @@ export interface AgentDepositRow {
   receipt_number: string | null;
   recorded_by: string | null;
   recorded_by_name?: string | null;
+  /**
+   * Gain (+) or loss (−) on the money paid in this deposit, measured from the
+   * rate on the deposit before it (agent_pl_realised.realised_pl). Null when
+   * it cannot be worked out (the first deposit, or no stored row).
+   */
+  realised_pl?: number | null;
 }
 
 export interface CollectionCompany {

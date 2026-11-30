@@ -141,6 +141,19 @@ export function buildPlHistory(snapshots: PlSnapshot[], realised: PlRealised[]):
   });
 }
 
+/**
+ * Only the items on the `days` most recent dates that have any item (daily
+ * positions and payments alike). Keeps buildPlHistory's order.
+ */
+export function lastBusinessDays(items: PlHistoryItem[], days: number): PlHistoryItem[] {
+  const dates = Array.from(new Set(items.map((i) => i.date)))
+    .sort()
+    .reverse()
+    .slice(0, Math.max(0, days));
+  const keep = new Set(dates);
+  return items.filter((i) => keep.has(i.date));
+}
+
 export function summarisePlHistory(input: {
   snapshots: PlSnapshot[];
   realised: PlRealised[];

@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useMoney } from "@/lib/use-money";
 import { CURRENCY_SYMBOL, type Currency } from "@/lib/display-currency";
 import { Skeleton, SkeletonText } from "./Skeleton";
 import styles from "./CurrencyToggle.module.css";
 
-const OPTIONS: { value: Currency; label: string }[] = [
-  { value: "GBP", label: "pounds" },
-  { value: "USD", label: "US dollars" },
-];
+const SEGMENTS: Currency[] = ["GBP", "USD"];
 
 /**
  * The saved choice is read from localStorage just after the first mount, so
@@ -21,8 +18,16 @@ const OPTIONS: { value: Currency; label: string }[] = [
 let choiceRestored = false;
 
 /**
- * Pound/dollar display switch shown next to a page title: a two-option
- * segmented control (a radio group) whose thumb slides between £ and $.
+ * Pound/dollar display switch shown next to a page title: a pill with £ and $
+ * and a thumb that slides between them.
+ *
+ * Clicking anywhere on it (either side, the selected one included, or the
+ * padding between) flips it to the other currency, so it is ONE button with
+ * role="switch": "Show amounts in dollars", checked = dollars, unchecked =
+ * pounds. A radio group would be wrong here: clicking a checked radio must not
+ * change the selection. The £ and $ labels are decoration for sighted users
+ * (aria-hidden); the switch's name and checked state carry the meaning.
+ *
  * Display only: amounts are converted at today's receive rate; nothing stored
  * changes. Disabled (amounts stay in their own currency) when there is no
  * rate today.
@@ -34,7 +39,6 @@ export function CurrencyToggle() {
   // Sliding starts a frame after the thumb first appears, so restoring the
   // saved choice is never animated.
   const [animate, setAnimate] = useState(choiceRestored);
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   // Runs after jotai has mounted the stored atom (useMoney subscribes first),
   // so the re-render that applies the saved choice also reveals the thumb.
@@ -60,73 +64,60 @@ export function CurrencyToggle() {
         `not the rate on the day. Nothing stored is changed.`
       : "Today's rate has not been set, so amounts are shown in the currency they were recorded in.";
 
-  function choose(index: number) {
-    const i = (index + OPTIONS.length) % OPTIONS.length;
-    setDisplay(OPTIONS[i].value);
-    optionRefs.current[i]?.focus();
+  function flip() {
+    setDisplay(display === "USD" ? "GBP" : "USD");
   }
 
-  // Radio-group keyboard model: arrows move the selection (and focus) and
-  // wrap; Home/End jump to the ends. Tab enters and leaves the group once.
-  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>, index: number) {
+  // Space and Enter flip through the button's own click. The arrow keys flip
+  // too (with two options, moving either way lands on the other one, as the
+  // old radio group did); Home / End pick pounds / dollars.
+  function onKeyDown(e: KeyboardEvent<HTMLButtonElement>) {
     switch (e.key) {
       case "ArrowRight":
       case "ArrowDown":
-        e.preventDefault();
-        choose(index + 1);
-        break;
       case "ArrowLeft":
       case "ArrowUp":
         e.preventDefault();
-        choose(index - 1);
+        flip();
         break;
       case "Home":
         e.preventDefault();
-        choose(0);
+        setDisplay("GBP");
         break;
       case "End":
         e.preventDefault();
-        choose(OPTIONS.length - 1);
+        setDisplay("USD");
         break;
     }
   }
 
   return (
     <div className={styles.wrap} title={explanation}>
-      <div
+      <button
+        type="button"
+        role="switch"
         className={styles.group}
-        role="radiogroup"
-        aria-label="Display currency"
+        aria-checked={canConvert && display === "USD"}
+        aria-label="Show amounts in dollars"
         aria-describedby={hintId}
-        aria-disabled={!canConvert || undefined}
+        disabled={!canConvert}
         data-selected={canConvert ? display : "none"}
         data-ready={restored ? "" : undefined}
         data-animate={animate ? "" : undefined}
+        onClick={flip}
+        onKeyDown={onKeyDown}
       >
         <span className={styles.thumb} aria-hidden />
-        {OPTIONS.map((o, i) => {
-          const active = canConvert && display === o.value;
-          return (
-            <button
-              key={o.value}
-              ref={(el) => {
-                optionRefs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              className={`${styles.option} ${active ? styles.active : ""}`}
-              aria-checked={active}
-              aria-label={`Show amounts in ${o.label}`}
-              tabIndex={active || !canConvert ? 0 : -1}
-              disabled={!canConvert}
-              onClick={() => setDisplay(o.value)}
-              onKeyDown={(e) => onKeyDown(e, i)}
-            >
-              {CURRENCY_SYMBOL[o.value]}
-            </button>
-          );
-        })}
-      </div>
+        {SEGMENTS.map((c) => (
+          <span
+            key={c}
+            aria-hidden
+            className={`${styles.option} ${canConvert && display === c ? styles.active : ""}`}
+          >
+            {CURRENCY_SYMBOL[c]}
+          </span>
+        ))}
+      </button>
       <span id={hintId} className={styles.hint}>
         {hint}
         <span className={styles.srOnly}>. {explanation}</span>

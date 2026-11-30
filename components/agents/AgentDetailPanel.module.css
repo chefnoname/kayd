@@ -123,3 +123,24 @@
   color: var(--kayd-text-subtle);
   font-size: var(--kayd-font-size-xs);
 }
+
+.gain,
+.loss,
+.neutral {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gain {
+  color: var(--kayd-success);
+  font-weight: var(--kayd-font-weight-semibold);
+}
+
+.loss {
+  color: var(--kayd-danger);
+  font-weight: var(--kayd-font-weight-semibold);
+}
+
+.neutral {
+  color: var(--kayd-text-subtle);
+}
