@@ -19,60 +19,12 @@
  *
  * The same formula is stored each day in agent_pl_snapshots
  * (public.agent_rate_pl(), migration 022); see profitLossHistory.ts for the
- * stored history.
- *
- * The breakdown splits that same figure into one entry per receive-rate change
- * since the most recent deposit. Each entry is pounds × (new rate − previous
- * rate). The rate changes chain from the deposit rate to today's rate, so the
- * entries always add up to the headline figure (to the cent).
+ * stored history and plHistoryCsv.ts for the downloadable daily history.
  *
  * Pure functions only: no Supabase, no React. Shared by the Agents page (the
- * headline number) and AgentDetailPanel (the breakdown).
+ * headline number), the agent detail view, and HQ Collections
+ * (components/cash-in-transit/profitLoss.ts).
  */
-
-export interface RatePoint {
-  /** Receive rate (USD per GBP). */
-  rate: number;
-  /** Business date the rate was entered for (YYYY-MM-DD). */
-  date: string;
-  /** ISO timestamp the rate was entered. Used for ordering. */
-  createdAt: string;
-}
-
-export interface DepositAnchor {
-  /** Rate used on the deposit. */
-  rate: number;
-  date: string;
-  createdAt: string;
-  amountReceivedGbp: number;
-  amountUsdEquivalent: number;
-}
-
-export type ProfitLossStatus = "ok" | "no_rate_today" | "no_deposit" | "no_balance";
-
-export interface ProfitLossEntry {
-  date: string;
-  createdAt: string;
-  fromRate: number;
-  toRate: number;
-  rateChange: number;
-  balanceUsd: number;
-  /** Gain (positive) or loss (negative) for this rate change, in cents-rounded USD. */
-  amount: number;
-}
-
-export interface ProfitLossBreakdown {
-  status: ProfitLossStatus;
-  /** Same value as computeRateProfitLoss for the same inputs. */
-  total: number | null;
-  /**
-   * Pounds the balance stands for at the starting rate (balance ÷ deposit
-   * rate), for display. Null unless status is "ok".
-   */
-  poundsAtBasis: number | null;
-  /** Newest first. Empty unless status is "ok". */
-  entries: ProfitLossEntry[];
-}
 
 /**
  * A decimal read from Postgres numeric(_, decimals) as an exact scaled integer.
@@ -180,72 +132,4 @@ export function latestDepositRateByAgent(
   const out: Record<string, number> = {};
   for (const [agentId, v] of Object.entries(latest)) out[agentId] = v.rate;
   return out;
-}
-
-/**
- * Break the headline Rate P/L into dated entries that add up to it.
- *
- * @param rateEntries receive-rate entries for the organisation; any order, may
- *   include entries outside the window (they are filtered here).
- */
-export function buildRateProfitLossBreakdown(input: {
-  balanceUsd: number;
-  lastDeposit: DepositAnchor | null;
-  todayRate: RatePoint | null;
-  rateEntries: RatePoint[];
-}): ProfitLossBreakdown {
-  const { balanceUsd, lastDeposit, todayRate, rateEntries } = input;
-
-  const total = computeRateProfitLoss(
-    balanceUsd,
-    lastDeposit ? lastDeposit.rate : null,
-    todayRate ? todayRate.rate : null
-  );
-
-  const empty = { total, poundsAtBasis: null, entries: [] };
-  if (!lastDeposit || !isUsableBasisRate(lastDeposit.rate)) return { status: "no_deposit", ...empty };
-  if (!todayRate) return { status: "no_rate_today", ...empty };
-  if (!(balanceUsd > 0)) return { status: "no_balance", ...empty };
-
-  const start = ts(lastDeposit.createdAt);
-  const end = ts(todayRate.createdAt);
-
-  // Rate entries made after the deposit, up to and including today's rate.
-  const path = rateEntries
-    .filter((e) => {
-      const t = ts(e.createdAt);
-      return t > start && t < end;
-    })
-    .sort((a, b) => ts(a.createdAt) - ts(b.createdAt));
-  path.push(todayRate);
-
-  const entries: ProfitLossEntry[] = [];
-  let prevRate = lastDeposit.rate;
-  let prevCents = 0;
-  for (let i = 0; i < path.length; i++) {
-    const point = path[i];
-    if (point.rate === prevRate) continue;
-    // Cumulative rounding: each entry is the change in the running total, so
-    // the cents always add up exactly to the headline figure.
-    const cumCents = rateProfitLossCents(point.rate, lastDeposit.rate, balanceUsd);
-    entries.push({
-      date: point.date,
-      createdAt: point.createdAt,
-      fromRate: prevRate,
-      toRate: point.rate,
-      rateChange: point.rate - prevRate,
-      balanceUsd,
-      amount: (cumCents - prevCents) / 100,
-    });
-    prevRate = point.rate;
-    prevCents = cumCents;
-  }
-
-  entries.reverse();
-  return {
-    status: "ok",
-    total,
-    poundsAtBasis: poundsAtRate(balanceUsd, lastDeposit.rate),
-    entries,
-  };
 }

@@ -4,23 +4,40 @@
   gap: 0.5rem;
 }
 
-/* Segmented control: two equal segments and one thumb that slides between
-   them. Fixed segment widths, so nothing around it moves when it changes. */
+/* The whole pill is one button (role="switch"): a click anywhere on it flips
+   the currency. Two equal segments and one thumb that slides between them.
+   Fixed segment widths, so nothing around it moves when it changes. */
 .group {
   --toggle-pad: 2px;
   position: relative;
   isolation: isolate;
   display: inline-grid;
   grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  margin: 0;
   padding: var(--toggle-pad);
   border: 1px solid var(--kayd-border-strong);
   border-radius: var(--kayd-radius-pill);
   background: var(--kayd-surface);
+  color: inherit;
+  font: inherit;
+  appearance: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition: border-color var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
-.group:hover:not([aria-disabled]) {
+.group:hover:not(:disabled) {
   border-color: var(--kayd-sand-shadow);
+}
+
+.group:focus-visible {
+  outline: 2px solid var(--kayd-night);
+  outline-offset: 2px;
+}
+
+.group:disabled {
+  cursor: not-allowed;
 }
 
 .thumb {
@@ -59,55 +76,50 @@
 }
 
 /* Pressed: the thumb gives slightly under the pointer. */
-.group:has(.option:active:not(:disabled)) .thumb {
+.group:active:not(:disabled) .thumb {
   scale: 0.96;
 }
 
+/* A label inside the button; clicks on it land on the button. */
 .option {
   position: relative;
   z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 2.25rem;
   height: 1.75rem;
   padding: 0 0.625rem;
-  border: 0;
   border-radius: var(--kayd-radius-pill);
-  background: transparent;
   color: var(--kayd-text-muted);
   font-size: var(--kayd-font-size-sm);
   font-weight: var(--kayd-font-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  pointer-events: none;
   transition:
     color var(--kayd-duration-base) var(--kayd-ease-standard),
     background-color var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
-.option:hover:not(:disabled):not(.active) {
+/* Hovering anywhere previews the side a click would switch to. */
+.group:hover:not(:disabled) .option:not(.active) {
   color: var(--kayd-text);
   background: var(--kayd-sand-50);
 }
 
-.option:active:not(:disabled):not(.active) {
+.group:active:not(:disabled) .option:not(.active) {
   background: var(--kayd-sand-100);
 }
 
-.option:focus-visible {
-  outline: 2px solid var(--kayd-night);
-  outline-offset: 2px;
-}
-
-.option:disabled {
+.group:disabled .option {
   color: var(--kayd-text-disabled);
-  cursor: not-allowed;
 }
 
 /* Until the thumb is shown, the selected label keeps the plain colour (it
    would otherwise be white on white). */
 .group[data-ready] .option.active {
   color: var(--kayd-text-inverse);
-  cursor: default;
 }
 
 /* Two 2.25rem segments + 2px padding + 1px border on each side */
@@ -141,10 +153,11 @@
     height: calc(var(--kayd-touch-target) + 6px);
   }
 
-  /* The global phone rule makes buttons 44px tall; keep the pill compact but
-     give each segment a full-size touch area. */
+  /* Each segment gets a full-size touch area (the pill is then 44px plus its
+     padding and border tall, the same as the skeleton above). */
   .option {
     min-width: var(--kayd-touch-target);
+    height: var(--kayd-touch-target);
   }
 }
 
@@ -153,7 +166,7 @@
     transition: none;
   }
 
-  .group:has(.option:active:not(:disabled)) .thumb {
+  .group:active:not(:disabled) .thumb {
     scale: none;
   }
 }

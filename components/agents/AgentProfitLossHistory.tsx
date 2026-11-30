@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import {
@@ -11,9 +11,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, formatLongDate, toDateString } from "@/lib/utils";
 import {
   buildPlHistory,
+  lastBusinessDays,
   mapRealisedRow,
   mapSnapshotRow,
   summarisePlHistory,
@@ -21,6 +23,17 @@ import {
   type PlSnapshot,
 } from "./profitLossHistory";
 import { poundsAtRate } from "./profitLoss";
+import {
+  CSV_MAX_MONTHS,
+  STORED_HISTORY_START,
+  buildPlCsvRows,
+  monthsBefore,
+  plCsvFilename,
+  plCsvToString,
+  plCsvWindow,
+  type CsvLastDeposit,
+  type CsvRateEntry,
+} from "./plHistoryCsv";
 import type { Agent } from "./types";
 import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./AgentProfitLossHistory.module.css";
@@ -29,8 +42,15 @@ interface AgentProfitLossHistoryProps {
   agent: Agent;
 }
 
-/** How many daily rows to load. Payments are always loaded in full for the totals. */
-const SNAPSHOT_LIMIT = 180;
+/** Dates shown in the table; older history is in the download. */
+const SHOWN_DAYS = 3;
+
+/**
+ * Safety cap on daily rows loaded (they are loaded back to CSV_MAX_MONTHS for
+ * the download; about 185 at most). Payments are always loaded in full for
+ * the totals.
+ */
+const SNAPSHOT_LIMIT = 400;
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
@@ -159,23 +179,49 @@ function PaymentRow({ r }: { r: PlRealised }) {
   );
 }
 
+interface CsvSource {
+  lastDeposit: CsvLastDeposit | null;
+  rateEntries: CsvRateEntry[];
+}
+
+/** Hand the CSV text to the browser as a file download. */
+function saveCsv(csv: string, filename: string) {
+  // The byte-order mark lets Excel read the £ signs in Notes as UTF-8.
+  const blob = new Blob(["﻿", csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 /**
  * The stored, dated Rate P/L history for one agent: a row for every day the
  * receive rate was entered (that day's P/L and the change since the previous
- * day) and a row for every payment, with the gain or loss locked in.
+ * day) and a row for every payment, with the gain or loss locked in. Only the
+ * last SHOWN_DAYS dates are shown; "Download history" gives the daily history
+ * back to the agent's last deposit as a CSV (see plHistoryCsv.ts).
  */
 export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
   const [snapshots, setSnapshots] = useState<PlSnapshot[] | null>(null);
   const [realised, setRealised] = useState<PlRealised[] | null>(null);
+  const [csvSource, setCsvSource] = useState<CsvSource | null>(null);
   const [error, setError] = useState<string | null>(null);
   const today = toDateString();
+  const downloadHintId = useId();
 
   useEffect(() => {
     let cancelled = false;
     setSnapshots(null);
     setRealised(null);
+    setCsvSource(null);
     setError(null);
     const supabase = createClient();
+    const day = toDateString();
+    const earliest = monthsBefore(day, CSV_MAX_MONTHS);
 
     (async () => {
       const orgId = await getOrganisationId();
@@ -183,7 +229,7 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
         if (!cancelled) setError("Your account is not attached to an organisation.");
         return;
       }
-      const [snapRes, realRes] = await Promise.all([
+      const [snapRes, realRes, depRes, rateRes] = await Promise.all([
         supabase
           .from("agent_pl_snapshots")
           .select(
@@ -191,6 +237,7 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
           )
           .eq("organisation_id", orgId)
           .eq("agent_id", agent.id)
+          .gte("business_date", earliest)
           .order("business_date", { ascending: false })
           .limit(SNAPSHOT_LIMIT),
         supabase
@@ -201,6 +248,27 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
           .eq("organisation_id", orgId)
           .eq("agent_id", agent.id)
           .order("paid_at", { ascending: false }),
+        // The agent's last deposit: where the download starts, and the
+        // starting rate for days before stored history began.
+        supabase
+          .from("agent_deposits")
+          .select("date, created_at, rate_used")
+          .eq("organisation_id", orgId)
+          .eq("agent_id", agent.id)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+        // Receive rates for the days before stored history began.
+        earliest < STORED_HISTORY_START
+          ? supabase
+              .from("rate_entries")
+              .select("date, created_at, receive_rate")
+              .eq("organisation_id", orgId)
+              .gte("date", earliest)
+              .lt("date", STORED_HISTORY_START)
+              .order("date", { ascending: false })
+              .order("created_at", { ascending: false })
+          : Promise.resolve({ data: [], error: null }),
       ]);
       if (cancelled) return;
       if (snapRes.error || realRes.error) {
@@ -209,6 +277,17 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
       }
       setSnapshots((snapRes.data ?? []).map(mapSnapshotRow));
       setRealised((realRes.data ?? []).map(mapRealisedRow));
+      if (!depRes.error && !rateRes.error) {
+        const dep = depRes.data as { date: string; rate_used: number | string } | null;
+        setCsvSource({
+          lastDeposit: dep ? { date: dep.date, rate: Number(dep.rate_used) } : null,
+          rateEntries: ((rateRes.data ?? []) as any[]).map((r) => ({
+            date: r.date,
+            createdAt: r.created_at,
+            receiveRate: Number(r.receive_rate),
+          })),
+        });
+      }
     })();
 
     return () => {
@@ -221,19 +300,37 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
   const summary = loaded
     ? summarisePlHistory({ snapshots, realised, liveTotal, today })
     : null;
-  const allRealised = realised ?? [];
-  // Only show payments inside the loaded window of daily rows, so the list
-  // does not run past the oldest day shown. Totals still count every payment.
-  const oldestDay =
-    snapshots && snapshots.length === SNAPSHOT_LIMIT
-      ? snapshots[snapshots.length - 1].businessDate
-      : null;
-  const items = loaded
-    ? buildPlHistory(
-        snapshots,
-        oldestDay ? allRealised.filter((r) => r.businessDate >= oldestDay) : allRealised
-      )
-    : [];
+  const items = loaded ? lastBusinessDays(buildPlHistory(snapshots, realised), SHOWN_DAYS) : [];
+
+  const csvRows = useMemo(
+    () =>
+      snapshots && realised && csvSource
+        ? buildPlCsvRows({
+            today,
+            lastDeposit: csvSource.lastDeposit,
+            balanceUsd: agent.balance_usd,
+            snapshots,
+            realised,
+            rateEntries: csvSource.rateEntries,
+          })
+        : null,
+    [snapshots, realised, csvSource, today, agent.balance_usd]
+  );
+  const csvWindow = csvSource ? plCsvWindow(today, csvSource.lastDeposit?.date ?? null) : null;
+  let downloadReason: string | null = null;
+  if (error || (loaded && !csvSource)) {
+    downloadReason = "The history could not be loaded for download.";
+  } else if (csvSource && !csvSource.lastDeposit) {
+    downloadReason = "No agent deposits yet, so there is no history to download.";
+  } else if (csvRows && csvRows.length === 0) {
+    downloadReason = "Nothing recorded since the last deposit.";
+  }
+  const canDownload = Boolean(csvRows && csvRows.length > 0 && csvWindow);
+
+  function download() {
+    if (!csvRows || !csvWindow || csvRows.length === 0) return;
+    saveCsv(plCsvToString(csvRows), plCsvFilename(agent.name, csvWindow));
+  }
 
   return (
     <div className={styles.section}>
@@ -320,16 +417,38 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
             </Table>
           </div>
           <p className={styles.note}>
-            Daily P/L = pounds × (that day&apos;s receive rate − rate on the
-            agent&apos;s last deposit), where pounds = outstanding dollars ÷ rate
-            on the last deposit. Change is the move since the previous day,
-            including anything locked in by a payment in between. When the agent
-            pays, the P/L at the payment rate is locked in and the new deposit
-            becomes the starting rate.
-            {summary?.trackingSince &&
-              ` Tracked since ${formatLongDate(new Date(summary.trackingSince))}.`}
+            Daily P/L = £ × (that day&apos;s receive rate − rate on the last deposit)
+            <br />£ = $ owed ÷ rate on the last deposit
           </p>
         </>
+      )}
+
+      {(loaded || error) && (
+        <div className={styles.downloadRow}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={download}
+            disabled={!canDownload}
+            aria-describedby={downloadReason ? downloadHintId : undefined}
+          >
+            Download history
+          </Button>
+          {downloadReason ? (
+            <span id={downloadHintId} className={styles.downloadHint}>
+              {downloadReason}
+            </span>
+          ) : (
+            csvWindow &&
+            canDownload && (
+              <span className={styles.downloadHint}>
+                CSV, daily from {formatLongDate(new Date(csvWindow.from))} (the last
+                deposit, up to {CSV_MAX_MONTHS} months back)
+              </span>
+            )
+          )}
+        </div>
       )}
     </div>
   );

@@ -15,10 +15,27 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency, formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import type { Agent, AgentDepositRow } from "./types";
-import { AgentProfitLossBreakdown } from "./AgentProfitLossBreakdown";
 import { AgentProfitLossHistory } from "./AgentProfitLossHistory";
 import { SkeletonTableRows } from "@/components/shared/Skeleton";
 import styles from "./AgentDetailPanel.module.css";
+
+/**
+ * "+$130.88" in green, "−$45.10" in red, "$0.00" plain, "—" when it cannot be
+ * worked out (the first deposit has no earlier rate).
+ */
+function DepositGainLoss({ value }: { value: number | null }) {
+  if (value == null) {
+    return (
+      <span className={styles.neutral} title="No earlier deposit rate to measure from">
+        —
+      </span>
+    );
+  }
+  const amount = formatCurrency(Math.abs(value), "USD");
+  if (Math.abs(value) < 0.005) return <span className={styles.neutral}>{amount}</span>;
+  if (value > 0) return <span className={styles.gain}>+{amount}</span>;
+  return <span className={styles.loss}>{"−"}{amount}</span>;
+}
 
 interface AgentDetailPanelProps {
   agent: Agent;
@@ -59,6 +76,23 @@ export function AgentDetailPanel({
 
       if (cancelled) return;
 
+      // Gain / loss on the money paid in each deposit (agent_pl_realised,
+      // one row per deposit). Missing rows just show "—".
+      const ids = (data ?? []).map((r: any) => r.id as string);
+      const realisedByDeposit = new Map<string, number | null>();
+      if (ids.length > 0) {
+        const { data: realisedRows } = await supabase
+          .from("agent_pl_realised")
+          .select("deposit_id, realised_pl, basis_rate")
+          .eq("organisation_id", orgId)
+          .in("deposit_id", ids);
+        if (cancelled) return;
+        for (const x of (realisedRows ?? []) as any[]) {
+          // No earlier rate (the first deposit): nothing to measure from.
+          realisedByDeposit.set(x.deposit_id, x.basis_rate == null ? null : Number(x.realised_pl));
+        }
+      }
+
       const mapped: AgentDepositRow[] = (data ?? []).map((r: any) => ({
         id: r.id,
         agent_id: r.agent_id,
@@ -70,6 +104,7 @@ export function AgentDetailPanel({
         receipt_number: r.receipt_number,
         recorded_by: r.recorded_by,
         recorded_by_name: r.staff_users?.name ?? null,
+        realised_pl: realisedByDeposit.get(r.id) ?? null,
       }));
       setRows(mapped);
     })();
@@ -123,8 +158,6 @@ export function AgentDetailPanel({
 
       <AgentProfitLossHistory agent={agent} />
 
-      <AgentProfitLossBreakdown agent={agent} />
-
       <div className={styles.section}>
         <div className={styles.sectionTitle}>Recent agent deposits</div>
         <Table>
@@ -134,6 +167,9 @@ export function AgentDetailPanel({
               <TableHead>Received</TableHead>
               <TableHead>Rate</TableHead>
               <TableHead>Converted</TableHead>
+              <TableHead title="Gain or loss on the money paid, against the rate on the deposit before it">
+                Gain / loss
+              </TableHead>
               <TableHead>Receipt No.</TableHead>
               <TableHead>Recorded By</TableHead>
             </TableRow>
@@ -149,13 +185,14 @@ export function AgentDetailPanel({
                   { width: "4rem" },
                   { width: "4.5rem" },
                   { width: "4rem" },
+                  { width: "4rem" },
                   { width: "5rem" },
                 ]}
               />
             )}
             {rows && rows.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className={styles.muted}>
+                <TableCell colSpan={7} className={styles.muted}>
                   No agent deposits recorded yet.
                 </TableCell>
               </TableRow>
@@ -174,6 +211,9 @@ export function AgentDetailPanel({
                 </TableCell>
                 <TableCell>
                   {formatCurrency(r.amount_usd_equivalent, "USD")}
+                </TableCell>
+                <TableCell>
+                  <DepositGainLoss value={r.realised_pl ?? null} />
                 </TableCell>
                 <TableCell>{r.receipt_number ?? "—"}</TableCell>
                 <TableCell>{r.recorded_by_name ?? "—"}</TableCell>
