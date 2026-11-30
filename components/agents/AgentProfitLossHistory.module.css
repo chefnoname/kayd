@@ -106,6 +106,9 @@
   letter-spacing: 0.06em;
   font-weight: var(--kayd-font-weight-bold);
   padding: 0.1rem 0.4rem;
+  /* Shorter than the text line, so a payment row is as tall as a daily row. */
+  line-height: 1.25;
+  vertical-align: middle;
   border-radius: var(--kayd-radius-pill);
   background: var(--kayd-night);
   color: var(--kayd-surface);

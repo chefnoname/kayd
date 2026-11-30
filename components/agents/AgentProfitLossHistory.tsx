@@ -80,7 +80,7 @@ function DayRow({ s }: { s: PlSnapshot }) {
   return (
     <TableRow>
       <TableCell className={styles.nowrap}>{formatLongDate(new Date(s.businessDate))}</TableCell>
-      <TableCell className={styles.muted}>Daily position</TableCell>
+      <TableCell className={`${styles.muted} ${styles.nowrap}`}>Daily position</TableCell>
       <TableCell className={styles.num}>
         {s.basisRate != null ? `${formatRate(s.basisRate)} → ` : ""}
         {formatRate(s.receiveRate)}
@@ -107,11 +107,8 @@ function PaymentRow({ r }: { r: PlRealised }) {
         {formatLongDate(new Date(r.businessDate))}{" "}
         <span className={styles.time}>{timeFormat.format(new Date(r.paidAt))}</span>
       </TableCell>
-      <TableCell>
-        <span className={`${styles.eventText} ${styles.nowrap}`}>
-          Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")}
-        </span>{" "}
-        <span className={styles.lockedBadge}>Locked in</span>
+      <TableCell className={`${styles.eventText} ${styles.nowrap}`}>
+        Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")}
       </TableCell>
       <TableCell className={styles.num}>
         {r.basisRate != null ? `${formatRate(r.basisRate)} → ` : ""}
@@ -124,7 +121,9 @@ function PaymentRow({ r }: { r: PlRealised }) {
       <TableCell className={styles.right}>
         <Signed value={r.lockedInPl} strong />
       </TableCell>
-      <TableCell className={`${styles.right} ${styles.muted}`}>—</TableCell>
+      <TableCell className={styles.right}>
+        <span className={styles.lockedBadge}>Locked in</span>
+      </TableCell>
     </TableRow>
   );
 }
