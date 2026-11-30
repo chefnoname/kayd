@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DepositSummaryCards } from "@/components/deposits/DepositSummaryCards";
@@ -110,6 +111,7 @@ export default function DepositsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Deposit ledger"
+        titleAside={<CurrencyToggle />}
         description="Money held on behalf of individuals."
         actions={
           <Button onClick={() => setAddOpen(true)}>Add deposit</Button>

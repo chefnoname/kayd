@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { toDateString } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { CITCollectionForm } from "@/components/cash-in-transit/CITCollectionForm";
 import { CITHistoryTable } from "@/components/cash-in-transit/CITHistoryTable";
 import { CollectionCompanyList } from "@/components/agents/CollectionCompanyList";
@@ -141,6 +142,7 @@ export default function CashInTransitPage() {
     <div className={styles.page}>
       <PageHeader
         title="HQ Collections"
+        titleAside={<CurrencyToggle />}
         description="Track HQ collections via cash-in-transit companies and compare against agent rates."
       />
 

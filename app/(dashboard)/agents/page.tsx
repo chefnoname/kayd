@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,7 +27,8 @@ import {
   computeRateProfitLoss,
   latestDepositRateByAgent,
 } from "@/components/agents/profitLoss";
-import { formatCurrency, toDateString } from "@/lib/utils";
+import { toDateString } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./agents.module.css";
 
 export default function AgentsPage() {
@@ -34,7 +36,7 @@ export default function AgentsPage() {
   const searchParams = useSearchParams();
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [todayRate, setTodayRate] = useState<number | null>(null);
+  const money = useMoney();
 
   const initialFilter = (searchParams.get("filter") as AgentFilter) || "all";
   const [query, setQuery] = useState("");
@@ -60,7 +62,6 @@ export default function AgentsPage() {
 
     const [
       { data: agentRows },
-      { data: rateRow },
       { data: rateEntry },
       { data: depositRows },
       { data: snapshotRows },
@@ -72,12 +73,6 @@ export default function AgentsPage() {
         )
         .eq("organisation_id", orgId)
         .order("name", { ascending: true }),
-      supabase
-        .from("daily_rates")
-        .select("gbp_to_usd")
-        .eq("organisation_id", orgId)
-        .eq("date", today)
-        .maybeSingle(),
       supabase
         .from("rate_entries")
         .select("receive_rate")
@@ -136,7 +131,6 @@ export default function AgentsPage() {
         };
       })
     );
-    setTodayRate(rateRow ? Number(rateRow.gbp_to_usd) : null);
     setLoading(false);
   }, [today]);
 
@@ -209,6 +203,7 @@ export default function AgentsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Agents"
+        titleAside={<CurrencyToggle />}
         description="View, manage and settle balances across your agent network."
         actions={
           <div className={styles.headerMeta}>
@@ -219,7 +214,7 @@ export default function AgentsPage() {
             <span className={styles.metaPill}>
               <span>Outstanding</span>
               <span className={styles.metaValue}>
-                {formatCurrency(totalOutstanding, "USD")}
+                {money.format(totalOutstanding, "USD")}
               </span>
             </span>
             <Button onClick={() => setAddOpen(true)}>Add Agent</Button>
@@ -236,7 +231,7 @@ export default function AgentsPage() {
           </CardHeader>
           <CardContent>
             <div className={styles.summaryValue}>
-              {formatCurrency(totalOutstanding, "USD")}
+              {money.format(totalOutstanding, "USD")}
             </div>
           </CardContent>
         </Card>
@@ -268,7 +263,6 @@ export default function AgentsPage() {
       ) : (
         <AgentTable
           agents={sorted}
-          todayRate={todayRate}
           onRowClick={(agent) => {
             setSelectedAgent(agent);
             setDetailOpen(true);

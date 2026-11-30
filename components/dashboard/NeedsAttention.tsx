@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useAtomValue } from "jotai";
 import { attentionAtom } from "@/lib/atoms";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import { Pill } from "@/components/shared/Pill";
 import styles from "./NeedsAttention.module.css";
 
@@ -17,7 +17,10 @@ export function NeedsAttention() {
   const { highBalanceAgents, overdueOffices, loaded } =
     useAtomValue(attentionAtom);
   const total = highBalanceAgents.length + overdueOffices.length;
-  const limit = formatCurrency(UNCOLLECTED_BALANCE_THRESHOLD, "USD").replace(
+  const money = useMoney();
+  // The limit is set in USD; it is shown in the display currency like the
+  // balances so the sentence never mixes currencies.
+  const limit = money.format(UNCOLLECTED_BALANCE_THRESHOLD, "USD").replace(
     /\.00$/,
     ""
   );
@@ -49,7 +52,7 @@ export function NeedsAttention() {
               <span className={styles.text}>
                 <strong>{a.name}</strong> owes{" "}
                 <strong className={styles.figure}>
-                  {formatCurrency(a.balance_usd, "USD")}
+                  {money.format(a.balance_usd, "USD")}
                 </strong>
                 , over the {limit} limit
               </span>
@@ -71,7 +74,7 @@ export function NeedsAttention() {
                     {" "}
                     holds{" "}
                     <strong className={styles.figure}>
-                      {formatCurrency(o.cash_held_gbp, "GBP")}
+                      {money.format(o.cash_held_gbp, "GBP")}
                     </strong>
                     , {o.days} days since last collection
                   </>

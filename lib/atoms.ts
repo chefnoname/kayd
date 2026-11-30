@@ -1,4 +1,6 @@
 import { atom } from "jotai";
+import { atomWithStorage, createJSONStorage } from "jotai/utils";
+import { DEFAULT_DISPLAY_CURRENCY, isCurrency, type Currency } from "./display-currency";
 
 export interface RateState {
   sendRate: number | null;
@@ -44,3 +46,39 @@ export const attentionAtom = atom<AttentionState>({
   overdueOffices: [],
   loaded: false,
 });
+
+/**
+ * Pound/dollar display switch. Display only: stored values, inputs and
+ * calculations keep their native currency. Persisted per browser in
+ * localStorage; read after mount (jotai's default), so the server render and
+ * first client render both use the default and hydration stays consistent.
+ */
+const displayCurrencyStorage = createJSONStorage<Currency>(() => {
+  // Guard every access: storage can be missing (SSR) or throw (private mode).
+  const noop = {
+    getItem: () => null,
+    setItem: () => {},
+    removeItem: () => {},
+  };
+  if (typeof window === "undefined") return noop;
+  try {
+    return window.localStorage;
+  } catch {
+    return noop;
+  }
+});
+
+const rawDisplayCurrencyAtom = atomWithStorage<Currency>(
+  "kayd.displayCurrency",
+  DEFAULT_DISPLAY_CURRENCY,
+  displayCurrencyStorage
+);
+
+/** Validated view of the stored choice (ignores junk in localStorage). */
+export const displayCurrencyAtom = atom(
+  (get) => {
+    const v = get(rawDisplayCurrencyAtom);
+    return isCurrency(v) ? v : DEFAULT_DISPLAY_CURRENCY;
+  },
+  (_get, set, next: Currency) => set(rawDisplayCurrencyAtom, next)
+);

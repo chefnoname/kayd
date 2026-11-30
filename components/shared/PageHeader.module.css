@@ -9,6 +9,13 @@
   flex-wrap: wrap;
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
 .title {
   font-size: var(--kayd-font-size-4xl);
   font-weight: var(--kayd-font-weight-bold);

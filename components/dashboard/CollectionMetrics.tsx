@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { formatCurrency, toDateString } from "@/lib/utils";
+import { toDateString } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./CollectionMetrics.module.css";
 
 interface CollectionMetricsProps {
@@ -25,9 +26,12 @@ function getFirstOfMonth(): string {
 }
 
 export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
-  const [dailyGBP, setDailyGBP] = useState(0);
-  const [weeklyGBP, setWeeklyGBP] = useState(0);
-  const [monthlyGBP, setMonthlyGBP] = useState(0);
+  // GBP received plus the stored USD equivalents (each at its deposit's rate),
+  // so $ mode shows what was actually booked rather than today's-rate estimates.
+  const [daily, setDaily] = useState({ gbp: 0, usd: 0 });
+  const [weekly, setWeekly] = useState({ gbp: 0, usd: 0 });
+  const [monthly, setMonthly] = useState({ gbp: 0, usd: 0 });
+  const money = useMoney();
   const [conversionRate, setConversionRate] = useState<number | null>(null);
 
   useEffect(() => {
@@ -47,17 +51,17 @@ export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
       ] = await Promise.all([
         supabase
           .from("agent_deposits")
-          .select("amount_received_gbp")
+          .select("amount_received_gbp, amount_usd_equivalent")
           .eq("organisation_id", orgId)
           .eq("date", today),
         supabase
           .from("agent_deposits")
-          .select("amount_received_gbp")
+          .select("amount_received_gbp, amount_usd_equivalent")
           .eq("organisation_id", orgId)
           .gte("date", monday),
         supabase
           .from("agent_deposits")
-          .select("amount_received_gbp")
+          .select("amount_received_gbp, amount_usd_equivalent")
           .eq("organisation_id", orgId)
           .gte("date", firstOfMonth),
         supabase
@@ -73,12 +77,18 @@ export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
 
       if (cancelled) return;
 
-      const sumGBP = (rows: any[] | null) =>
-        (rows ?? []).reduce((sum: number, r: any) => sum + Number(r.amount_received_gbp), 0);
+      const sums = (rows: any[] | null) =>
+        (rows ?? []).reduce(
+          (acc: { gbp: number; usd: number }, r: any) => ({
+            gbp: acc.gbp + Number(r.amount_received_gbp),
+            usd: acc.usd + Number(r.amount_usd_equivalent),
+          }),
+          { gbp: 0, usd: 0 }
+        );
 
-      setDailyGBP(sumGBP(dailyRows));
-      setWeeklyGBP(sumGBP(weeklyRows));
-      setMonthlyGBP(sumGBP(monthlyRows));
+      setDaily(sums(dailyRows));
+      setWeekly(sums(weeklyRows));
+      setMonthly(sums(monthlyRows));
 
       const total = totalCount ?? 0;
       const released = releasedCount ?? 0;
@@ -95,9 +105,9 @@ export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
   }, [orgId]);
 
   const rows: [string, string][] = [
-    ["Today", formatCurrency(dailyGBP, "GBP")],
-    ["This week", formatCurrency(weeklyGBP, "GBP")],
-    ["This month", formatCurrency(monthlyGBP, "GBP")],
+    ["Today", money.format(daily.gbp, "GBP", { known: { USD: daily.usd } })],
+    ["This week", money.format(weekly.gbp, "GBP", { known: { USD: weekly.usd } })],
+    ["This month", money.format(monthly.gbp, "GBP", { known: { USD: monthly.usd } })],
     [
       "Deposit conversion rate",
       conversionRate !== null ? `${conversionRate.toFixed(1)}%` : "—",

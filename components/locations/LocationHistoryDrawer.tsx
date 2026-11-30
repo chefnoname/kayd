@@ -19,7 +19,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import type { CollectionPickup, RegionalOffice } from "./types";
 import styles from "./LocationHistoryDrawer.module.css";
 
@@ -45,6 +45,7 @@ export function LocationHistoryDrawer({
   const [rows, setRows] = useState<CollectionPickup[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const money = useMoney();
 
   useEffect(() => {
     if (!open || !office) return;
@@ -154,7 +155,7 @@ export function LocationHistoryDrawer({
                     <TableRow key={r.id}>
                       <TableCell>{formatDate(r.date)}</TableCell>
                       <TableCell className={styles.numeric}>
-                        {formatCurrency(r.amount_gbp, "GBP")}
+                        {money.format(r.amount_gbp, "GBP")}
                       </TableCell>
                       <TableCell>{r.collected_by_name || "—"}</TableCell>
                       <TableCell>{r.recorded_by || "—"}</TableCell>

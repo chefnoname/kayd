@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatLongDate } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import type { Agent, AgentDepositRow } from "./types";
 import { AgentProfitLossBreakdown } from "./AgentProfitLossBreakdown";
 import { AgentProfitLossHistory } from "./AgentProfitLossHistory";
@@ -33,6 +34,7 @@ export function AgentDetailPanel({
 }: AgentDetailPanelProps) {
   const [rows, setRows] = useState<AgentDepositRow[] | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const money = useMoney();
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +100,7 @@ export function AgentDetailPanel({
         <div>
           <div className={styles.label}>Outstanding</div>
           <div className={styles.value}>
-            {formatCurrency(agent.balance_usd, "USD")}
+            {money.format(agent.balance_usd, "USD")}
           </div>
         </div>
         <div>
@@ -110,6 +112,13 @@ export function AgentDetailPanel({
           </div>
         </div>
       </div>
+
+      {money.shownCurrency("USD") !== "USD" && (
+        <p className={styles.currencyNote}>
+          Rate P/L details and agent deposits below are shown in the currencies
+          they were calculated and recorded in.
+        </p>
+      )}
 
       <AgentProfitLossHistory agent={agent} />
 

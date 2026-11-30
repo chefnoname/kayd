@@ -7,11 +7,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  daysSince,
-  formatCurrency,
-  getLocationStatus,
-} from "@/lib/utils";
+import { daysSince, getLocationStatus } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import type { RegionalOffice } from "./types";
 import styles from "./LocationGrid.module.css";
 
@@ -57,6 +54,7 @@ function LocationCard({
   onLogCollection: (office: RegionalOffice) => void;
   onViewHistory: (office: RegionalOffice) => void;
 }) {
+  const money = useMoney();
   const days = office.last_collection_date
     ? daysSince(office.last_collection_date)
     : null;
@@ -78,7 +76,7 @@ function LocationCard({
         <div className={styles.amountRow}>
           <span className={styles.amountLabel}>Cash held</span>
           <span className={styles.amount}>
-            {formatCurrency(office.cash_held_gbp, "GBP")}
+            {money.format(office.cash_held_gbp, "GBP")}
           </span>
         </div>
 

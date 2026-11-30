@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AlertTriangle } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
 import styles from "./HighBalanceWarningDialog.module.css";
 
@@ -23,6 +23,9 @@ export function HighBalanceWarningDialog({
   open,
   onOpenChange,
 }: HighBalanceWarningDialogProps) {
+  // Balances and the limit are stored in USD; shown in the display currency.
+  const money = useMoney();
+  const limit = money.format(UNCOLLECTED_BALANCE_THRESHOLD, "USD").replace(/\.00$/, "");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -34,7 +37,7 @@ export function HighBalanceWarningDialog({
             </span>
           </DialogTitle>
           <DialogDescription>
-            The following agents have uncollected balances at or above {`$${UNCOLLECTED_BALANCE_THRESHOLD.toLocaleString()}`}.
+            The following agents have uncollected balances at or above {limit}.
           </DialogDescription>
         </DialogHeader>
         <div className={styles.list}>
@@ -42,7 +45,7 @@ export function HighBalanceWarningDialog({
             <div key={agent.id} className={styles.row}>
               <span className={styles.agentName}>{agent.name}</span>
               <span className={styles.balance}>
-                {formatCurrency(agent.balance_usd, "USD")}
+                {money.format(agent.balance_usd, "USD")}
               </span>
             </div>
           ))}

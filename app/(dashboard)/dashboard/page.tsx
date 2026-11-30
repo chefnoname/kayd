@@ -6,6 +6,7 @@ import { getOrganisationId } from "@/lib/org";
 import Link from "next/link";
 import { Banknote } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Pill } from "@/components/shared/Pill";
 import { Button } from "@/components/ui/button";
 import { AlertsBanner } from "@/components/dashboard/AlertsBanner";
@@ -20,7 +21,7 @@ import { EditableStatCard } from "@/components/dashboard/EditableStatCard";
 import { BankDetailsCard } from "@/components/dashboard/BankDetailsCard";
 import { CollectionMetrics } from "@/components/dashboard/CollectionMetrics";
 import type { DailyBalance } from "@/components/dashboard/types";
-import { toDateString, usdToGbp } from "@/lib/utils";
+import { toDateString } from "@/lib/utils";
 import styles from "./dashboard.module.css";
 
 function yesterdayDate(): Date {
@@ -35,13 +36,14 @@ export default function DashboardPage() {
 
   const [rate, setRate] = useState<number | null>(null);
   const [balance, setBalance] = useState<DailyBalance | null>(null);
-  const [agentDebtGBP, setAgentDebtGBP] = useState<number>(0);
   const [agentDebtUSD, setAgentDebtUSD] = useState<number>(0);
   const [owingAgents, setOwingAgents] = useState<number>(0);
   const [collectedToday, setCollectedToday] = useState<{
     totalGBP: number;
+    /** Sum of the stored USD equivalents (each at the rate on the deposit). */
+    totalUSD: number;
     count: number;
-  }>({ totalGBP: 0, count: 0 });
+  }>({ totalGBP: 0, totalUSD: 0, count: 0 });
   const [activity, setActivity] = useState<ActivityRow[]>([]);
   const [loadingActivity, setLoadingActivity] = useState(true);
   const [orgId, setOrgId] = useState<string | null>(null);
@@ -174,7 +176,7 @@ export default function DashboardPage() {
       });
     }
 
-    // Total active agent debt (USD → GBP at today's rate)
+    // Total active agent debt (stored in USD)
     const { data: agentRows } = await supabase
       .from("agents")
       .select("id, name, balance_usd")
@@ -187,7 +189,6 @@ export default function DashboardPage() {
       (sum, a) => sum + a.balance_usd,
       0
     );
-    setAgentDebtGBP(todayRate ? usdToGbp(totalDebtUSD, todayRate) : 0);
     setAgentDebtUSD(totalDebtUSD);
     setOwingAgents(rows.filter((a) => a.balance_usd > 0).length);
 
@@ -195,12 +196,16 @@ export default function DashboardPage() {
     // capped at 10 rows, so total it separately)
     const { data: todayAmounts } = await supabase
       .from("agent_deposits")
-      .select("amount_received_gbp")
+      .select("amount_received_gbp, amount_usd_equivalent")
       .eq("organisation_id", orgId)
       .eq("date", today);
     setCollectedToday({
       totalGBP: (todayAmounts ?? []).reduce(
         (sum: number, r: any) => sum + Number(r.amount_received_gbp),
+        0
+      ),
+      totalUSD: (todayAmounts ?? []).reduce(
+        (sum: number, r: any) => sum + Number(r.amount_usd_equivalent),
         0
       ),
       count: (todayAmounts ?? []).length,
@@ -271,6 +276,7 @@ export default function DashboardPage() {
     <div className={styles.page}>
       <PageHeader
         title="Dashboard"
+        titleAside={<CurrencyToggle />}
         description={
           <span className={styles.dateLine}>
             <span>{longDate}</span>
@@ -314,8 +320,8 @@ export default function DashboardPage() {
           openingGBP={balance.opening_gbp}
           yesterday={yesterdayDate()}
           collectedTodayGBP={collectedToday.totalGBP}
+          collectedTodayUSD={collectedToday.totalUSD}
           depositsToday={collectedToday.count}
-          agentDebtGBP={agentDebtGBP}
           agentDebtUSD={agentDebtUSD}
           owingAgents={owingAgents}
           onSaveCashInSafe={(next) => patchBalance({ cash_in_safe_gbp: next })}

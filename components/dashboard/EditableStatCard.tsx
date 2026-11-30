@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./EditableStatCard.module.css";
 
 interface EditableStatCardProps {
@@ -39,6 +39,8 @@ export function EditableStatCard({
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Display follows the pound/dollar switch; the edit dialog keeps `currency`.
+  const money = useMoney();
 
   function openDialog() {
     setDraft(String(value));
@@ -90,7 +92,7 @@ export function EditableStatCard({
             )}
           </div>
           <span className={styles.heroValue}>
-            {formatCurrency(value, currency)}
+            {money.format(value, currency)}
           </span>
           {note && <span className={styles.heroNote}>{note}</span>}
         </div>
@@ -98,7 +100,7 @@ export function EditableStatCard({
         <div className={styles.row}>
           <span className={styles.rowLabel}>{label}</span>
           <span className={styles.rowValue}>
-            {formatCurrency(value, currency)}
+            {money.format(value, currency)}
             {editable && (
               <button
                 type="button"

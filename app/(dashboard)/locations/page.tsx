@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LocationGrid } from "@/components/locations/LocationGrid";
@@ -11,13 +12,14 @@ import { AddLocationModal } from "@/components/locations/AddLocationModal";
 import { LogCollectionModal } from "@/components/locations/LogCollectionModal";
 import { LocationHistoryDrawer } from "@/components/locations/LocationHistoryDrawer";
 import type { RegionalOffice } from "@/components/locations/types";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./locations.module.css";
 
 export default function LocationsPage() {
   const [offices, setOffices] = useState<RegionalOffice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const money = useMoney();
 
   const [addOpen, setAddOpen] = useState(false);
   const [logTarget, setLogTarget] = useState<RegionalOffice | null>(null);
@@ -71,6 +73,7 @@ export default function LocationsPage() {
     <div className={styles.page}>
       <PageHeader
         title="Regional offices"
+        titleAside={<CurrencyToggle />}
         description="Cash held at each hub between collections."
         actions={
           <Button onClick={() => setAddOpen(true)}>Add office</Button>
@@ -89,7 +92,7 @@ export default function LocationsPage() {
             Total held across all offices
           </div>
           <div className={styles.summaryValue}>
-            {formatCurrency(totalHeld, "GBP")}
+            {money.format(totalHeld, "GBP")}
           </div>
         </div>
         <div className={styles.summaryHint}>

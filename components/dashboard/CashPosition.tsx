@@ -1,6 +1,7 @@
 "use client";
 
-import { formatCurrency, formatLongDate } from "@/lib/utils";
+import { formatLongDate } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import { EditableStatCard } from "./EditableStatCard";
 import styles from "./CashPosition.module.css";
 
@@ -9,17 +10,22 @@ interface CashPositionProps {
   openingGBP: number;
   yesterday: Date;
   collectedTodayGBP: number;
+  /** Stored USD equivalents of today's deposits, shown in $ mode. */
+  collectedTodayUSD: number;
   depositsToday: number;
-  agentDebtGBP: number;
   agentDebtUSD: number;
   owingAgents: number;
   onSaveCashInSafe: (next: number) => Promise<void>;
 }
 
-function safeNote(cashInSafeGBP: number, openingGBP: number): string {
+function safeNote(
+  cashInSafeGBP: number,
+  openingGBP: number,
+  formatGBP: (gbp: number) => string
+): string {
   const diff = Math.round((cashInSafeGBP - openingGBP) * 100) / 100;
   if (Math.abs(diff) < 0.005) return "Same as this morning's opening balance";
-  return `${formatCurrency(Math.abs(diff), "GBP")} ${
+  return `${formatGBP(Math.abs(diff))} ${
     diff > 0 ? "more" : "less"
   } than this morning's opening balance`;
 }
@@ -30,12 +36,16 @@ export function CashPosition({
   openingGBP,
   yesterday,
   collectedTodayGBP,
+  collectedTodayUSD,
   depositsToday,
-  agentDebtGBP,
   agentDebtUSD,
   owingAgents,
   onSaveCashInSafe,
 }: CashPositionProps) {
+  const money = useMoney();
+  const formatGBP = (gbp: number) => money.format(gbp, "GBP");
+  // Agent balances are stored in USD; the note shows the other currency.
+  const debtOther = money.secondary(agentDebtUSD, "USD");
   return (
     <section className={styles.band} aria-label="Today's cash position">
       <div className={styles.lead}>
@@ -45,13 +55,13 @@ export function CashPosition({
           value={cashInSafeGBP}
           currency="GBP"
           editable
-          note={safeNote(cashInSafeGBP, openingGBP)}
+          note={safeNote(cashInSafeGBP, openingGBP, formatGBP)}
           onSave={onSaveCashInSafe}
         />
       </div>
       <div className={styles.cell}>
         <span className={styles.label}>Opening balance</span>
-        <span className={styles.value}>{formatCurrency(openingGBP, "GBP")}</span>
+        <span className={styles.value}>{formatGBP(openingGBP)}</span>
         <span className={styles.note}>
           Carried from {formatLongDate(yesterday)}
         </span>
@@ -59,7 +69,7 @@ export function CashPosition({
       <div className={styles.cell}>
         <span className={styles.label}>Collected today</span>
         <span className={styles.value}>
-          {formatCurrency(collectedTodayGBP, "GBP")}
+          {money.format(collectedTodayGBP, "GBP", { known: { USD: collectedTodayUSD } })}
         </span>
         <span className={styles.note}>
           {depositsToday === 0
@@ -72,12 +82,12 @@ export function CashPosition({
         <span
           className={`${styles.value} ${agentDebtUSD > 0 ? styles.debt : ""}`}
         >
-          {formatCurrency(agentDebtGBP, "GBP")}
+          {money.format(agentDebtUSD, "USD")}
         </span>
         <span className={styles.note}>
           {owingAgents === 0
             ? "No agent owes anything"
-            : `${formatCurrency(agentDebtUSD, "USD")} across ${owingAgents} agent${
+            : `${debtOther ? `${debtOther} ` : ""}across ${owingAgents} agent${
                 owingAgents === 1 ? "" : "s"
               }`}
         </span>

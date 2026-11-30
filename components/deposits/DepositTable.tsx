@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatUSD } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import { DepositStatusBadge } from "./DepositStatusBadge";
 import type { Deposit, DepositFilter } from "./types";
 import styles from "./DepositTable.module.css";
@@ -45,6 +45,9 @@ export function DepositTable({
   onEdit,
   onRowClick,
 }: DepositTableProps) {
+  // Deposits are stored in USD; the columns follow the display switch.
+  const money = useMoney();
+  const shown = money.shownCurrency("USD");
   return (
     <div className={styles.wrap}>
       <div className={styles.tabs} role="tablist">
@@ -68,8 +71,8 @@ export function DepositTable({
           <TableHeader>
             <TableRow>
               <TableHead>Holder name</TableHead>
-              <TableHead className={styles.numericHead}>Deposited (USD)</TableHead>
-              <TableHead className={styles.numericHead}>Remaining (USD)</TableHead>
+              <TableHead className={styles.numericHead}>Deposited ({shown})</TableHead>
+              <TableHead className={styles.numericHead}>Remaining ({shown})</TableHead>
               <TableHead>Date received</TableHead>
               <TableHead>Location</TableHead>
               <TableHead>Status</TableHead>
@@ -96,10 +99,10 @@ export function DepositTable({
                     {d.holder_name}
                   </TableCell>
                   <TableCell className={styles.numeric}>
-                    {formatUSD(d.amount_usd)}
+                    {money.format(d.amount_usd, "USD")}
                   </TableCell>
                   <TableCell className={`${styles.numeric} ${styles.remaining}`}>
-                    {formatUSD(d.balance_usd)}
+                    {money.format(d.balance_usd, "USD")}
                   </TableCell>
                   <TableCell>{formatDate(d.date_received)}</TableCell>
                   <TableCell>{d.location || "—"}</TableCell>

@@ -9,7 +9,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrency, formatLongDate } from "@/lib/utils";
+import { formatLongDate } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import type { CITCollection } from "./types";
 import styles from "./CITHistoryTable.module.css";
 
@@ -22,6 +23,8 @@ export function CITHistoryTable({
   collections,
   loading,
 }: CITHistoryTableProps) {
+  // Amounts and P/L are stored/computed in USD; display follows the switch.
+  const money = useMoney();
   return (
     <Card>
       <CardHeader>
@@ -68,7 +71,7 @@ export function CITHistoryTable({
                   </TableCell>
                   <TableCell>{c.branch_name}</TableCell>
                   <TableCell className={styles.numeric}>
-                    {formatCurrency(c.amount_usd, "USD")}
+                    {money.format(c.amount_usd, "USD")}
                   </TableCell>
                   <TableCell className={styles.numeric}>
                     {c.hq_sale_rate.toFixed(4)}
@@ -94,15 +97,18 @@ export function CITHistoryTable({
 }
 
 function PLIndicator({ value }: { value: number | null }) {
+  const money = useMoney();
   if (value == null || Math.abs(value) < 0.005) {
-    return <span className={styles.plNeutral}>{formatCurrency(0, "USD")}</span>;
+    return <span className={styles.plNeutral}>{money.format(0, "USD")}</span>;
   }
   if (value > 0) {
     return (
-      <span className={styles.plProfit}>+{formatCurrency(value, "USD")}</span>
+      <span className={styles.plProfit}>
+        {money.format(value, "USD", { signed: true })}
+      </span>
     );
   }
   return (
-    <span className={styles.plLoss}>{formatCurrency(value, "USD")}</span>
+    <span className={styles.plLoss}>{money.format(value, "USD")}</span>
   );
 }

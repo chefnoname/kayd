@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./AlreadyClosedState.module.css";
 
 interface AlreadyClosedStateProps {
@@ -33,6 +33,7 @@ export function AlreadyClosedState({
   discrepancy,
   notes,
 }: AlreadyClosedStateProps) {
+  const money = useMoney();
   return (
     <Card className={styles.card}>
       <CardHeader>
@@ -49,14 +50,14 @@ export function AlreadyClosedState({
         <div className={styles.figureRow}>
           <span className={styles.label}>Closing balance</span>
           <span className={styles.value}>
-            {formatCurrency(closingGBP, "GBP")}
+            {money.format(closingGBP, "GBP")}
           </span>
         </div>
         {Math.abs(discrepancy) >= 0.005 && (
           <div className={styles.figureRow}>
             <span className={styles.label}>Recorded discrepancy</span>
             <span className={styles.value}>
-              {formatCurrency(Math.abs(discrepancy), "GBP")}{" "}
+              {money.format(Math.abs(discrepancy), "GBP")}{" "}
               {discrepancy > 0 ? "(over)" : "(under)"}
             </span>
           </div>
@@ -68,7 +69,7 @@ export function AlreadyClosedState({
           </div>
         )}
         <p className={styles.muted}>
-          Tomorrow's opening balance will be {formatCurrency(closingGBP, "GBP")}.
+          Tomorrow's opening balance will be {money.format(closingGBP, "GBP")}.
         </p>
       </CardContent>
     </Card>

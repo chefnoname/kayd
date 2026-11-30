@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { formatUSD } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./DepositSummaryCards.module.css";
 
 interface DepositSummaryCardsProps {
@@ -18,6 +18,7 @@ export function DepositSummaryCards({
   totalHeldUSD,
   activeCount,
 }: DepositSummaryCardsProps) {
+  const money = useMoney();
   return (
     <div className={styles.grid}>
       <Card>
@@ -25,7 +26,7 @@ export function DepositSummaryCards({
           <CardTitle className={styles.label}>Total held</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className={styles.value}>{formatUSD(totalHeldUSD)}</div>
+          <div className={styles.value}>{money.format(totalHeldUSD, "USD")}</div>
           <p className={styles.hint}>
             Remaining balance across deposits still held, after releases.
           </p>

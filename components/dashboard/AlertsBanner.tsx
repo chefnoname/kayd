@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import styles from "./AlertsBanner.module.css";
 
 interface AlertsBannerProps {
@@ -11,6 +11,7 @@ interface AlertsBannerProps {
 }
 
 export function AlertsBanner({ discrepancy, isClosed }: AlertsBannerProps) {
+  const money = useMoney();
   if (isClosed || !discrepancy || Math.abs(discrepancy) < 0.005) return null;
 
   return (
@@ -18,7 +19,7 @@ export function AlertsBanner({ discrepancy, isClosed }: AlertsBannerProps) {
       <AlertTriangle size={18} />
       <span>
         Discrepancy of{" "}
-        <strong>{formatCurrency(Math.abs(discrepancy), "GBP")}</strong> flagged
+        <strong>{money.format(Math.abs(discrepancy), "GBP")}</strong> flagged
         — review End of Day
       </span>
     </Link>

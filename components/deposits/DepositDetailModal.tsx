@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase";
 import { formatUSD } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
 import { buildDepositHistory, type HistoryEntry } from "./history";
 import { DepositStatusBadge } from "./DepositStatusBadge";
 import type { Deposit, DepositMovement } from "./types";
@@ -58,9 +59,10 @@ function entryTitle(e: HistoryEntry): string {
   }
 }
 
-function signedUSD(n: number): string {
-  if (n === 0) return formatUSD(0);
-  return `${n > 0 ? "+" : "−"}${formatUSD(Math.abs(n))}`;
+/** Signed change, e.g. "+£10.00" / "−£10.00", in the display currency. */
+function signedMoney(n: number, format: (amount: number) => string): string {
+  if (n === 0) return format(0);
+  return `${n > 0 ? "+" : "−"}${format(Math.abs(n))}`;
 }
 
 type HistoryState =
@@ -115,6 +117,9 @@ export function DepositDetailModal({
   onRelease,
 }: DepositDetailModalProps) {
   const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+  const money = useMoney();
+  // Deposits are stored in USD; amounts follow the display switch.
+  const fmt = (usd: number) => money.format(usd, "USD");
 
   useEffect(() => {
     if (!open || !deposit) return;
@@ -163,12 +168,12 @@ export function DepositDetailModal({
             <span className={styles.label}>Remaining balance</span>
             <div className={styles.hero}>
               <div className={styles.amount}>
-                {formatUSD(deposit.balance_usd)}
+                {fmt(deposit.balance_usd)}
               </div>
               <DepositStatusBadge deposit={deposit} />
             </div>
             <span className={styles.heroSub}>
-              of {formatUSD(deposit.amount_usd)} deposited
+              of {fmt(deposit.amount_usd)} deposited
             </span>
           </div>
 
@@ -234,7 +239,7 @@ export function DepositDetailModal({
                           e.change < 0 ? styles.out : styles.in
                         }`}
                       >
-                        {signedUSD(e.change)}
+                        {signedMoney(e.change, fmt)}
                       </span>
                     </div>
                     <div className={styles.entryMeta}>
@@ -243,7 +248,7 @@ export function DepositDetailModal({
                         {e.by ? ` · by ${e.by}` : ""}
                       </span>
                       <span className={styles.entryBalance}>
-                        Balance {formatUSD(e.balance)}
+                        Balance {fmt(e.balance)}
                       </span>
                     </div>
                     {e.note && <p className={styles.entryNote}>{e.note}</p>}

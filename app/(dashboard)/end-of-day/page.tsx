@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EODSummaryPanel } from "@/components/eod/EODSummaryPanel";
 import { ClosingBalanceInput } from "@/components/eod/ClosingBalanceInput";
@@ -25,7 +26,11 @@ export default function EndOfDayPage() {
   const [balance, setBalance] = useState<EODBalance | null>(null);
   const [rate, setRate] = useState<number | null>(null);
   const [collectionsGBP, setCollectionsGBP] = useState(0);
+  // Stored USD equivalents of today's deposits (display only, for $ mode).
+  const [collectionsUSD, setCollectionsUSD] = useState(0);
   const [agentDebtGBP, setAgentDebtGBP] = useState(0);
+  // Stored USD total, so $ mode shows the real figure instead of GBP × rate.
+  const [agentDebtUSD, setAgentDebtUSD] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +71,7 @@ export default function EndOfDayPage() {
         .maybeSingle(),
       supabase
         .from("agent_deposits")
-        .select("amount_received_gbp")
+        .select("amount_received_gbp, amount_usd_equivalent")
         .eq("organisation_id", orgId)
         .eq("date", today),
       supabase
@@ -90,12 +95,19 @@ export default function EndOfDayPage() {
       0
     );
     setCollectionsGBP(collections);
+    setCollectionsUSD(
+      (depositRows ?? []).reduce(
+        (sum: number, r: any) => sum + Number(r.amount_usd_equivalent),
+        0
+      )
+    );
 
     const totalDebtUSD = (agentRows ?? []).reduce(
       (sum: number, r: any) => sum + Number(r.balance_usd),
       0
     );
     setAgentDebtGBP(todayRate ? usdToGbp(totalDebtUSD, todayRate) : 0);
+    setAgentDebtUSD(totalDebtUSD);
 
     if (balanceRow) {
       const b: EODBalance = {
@@ -214,6 +226,7 @@ export default function EndOfDayPage() {
     <div className={styles.page}>
       <PageHeader
         title="End of day"
+        titleAside={<CurrencyToggle />}
         description="Reconcile today's cash and lock the day."
       />
 
@@ -248,7 +261,9 @@ export default function EndOfDayPage() {
           openingGBP={balance.opening_gbp}
           cashInSafeGBP={balance.cash_in_safe_gbp}
           collectionsGBP={collectionsGBP}
+          collectionsUSD={collectionsUSD}
           agentDebtGBP={agentDebtGBP}
+          agentDebtUSD={agentDebtUSD}
           expectedGBP={reconciliation.expectedClosingGBP}
           formula={reconciliation.formula}
         />

@@ -10,14 +10,15 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency, formatLongDate, usdToGbp } from "@/lib/utils";
+import { formatLongDate } from "@/lib/utils";
+import { useMoney } from "@/lib/use-money";
+import { CURRENCY_SYMBOL, otherCurrency } from "@/lib/display-currency";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
 import type { Agent } from "./types";
 import styles from "./AgentTable.module.css";
 
 interface AgentTableProps {
   agents: Agent[];
-  todayRate: number | null;
   onRowClick: (agent: Agent) => void;
   sortField: string | null;
   sortDir: "asc" | "desc";
@@ -43,7 +44,6 @@ function balanceClass(balance: number): string {
 
 export function AgentTable({
   agents,
-  todayRate,
   onRowClick,
   sortField,
   sortDir,
@@ -52,6 +52,11 @@ export function AgentTable({
   onAddAgent,
   onDeleteAgent,
 }: AgentTableProps) {
+  const money = useMoney();
+  // Balances are stored in USD. The main column follows the display switch;
+  // the second column shows the other currency (blank when there is no rate).
+  const secondaryCurrency = otherCurrency(money.shownCurrency("USD"));
+
   if (agents.length === 0) {
     return (
       <div className={styles.empty}>
@@ -69,7 +74,7 @@ export function AgentTable({
             <TableHead>Agent Code</TableHead>
             <TableHead>Company</TableHead>
             <TableHead>Owes</TableHead>
-            <TableHead>In GBP</TableHead>
+            <TableHead>In {CURRENCY_SYMBOL[secondaryCurrency]}</TableHead>
             <TableHead>Rate P/L</TableHead>
             <TableHead
               className={styles.sortableHead}
@@ -88,10 +93,7 @@ export function AgentTable({
         <TableBody>
           {agents.map((agent) => {
             const inactive = agent.status === "inactive";
-            const gbpEquivalent =
-              todayRate && todayRate > 0
-                ? usdToGbp(agent.balance_usd, todayRate)
-                : null;
+            const secondary = money.secondary(agent.balance_usd, "USD");
 
             return (
               <TableRow
@@ -108,13 +110,11 @@ export function AgentTable({
                     variant={balanceVariant(agent.balance_usd)}
                     className={balanceClass(agent.balance_usd)}
                   >
-                    {formatCurrency(agent.balance_usd, "USD")}
+                    {money.format(agent.balance_usd, "USD")}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  {gbpEquivalent !== null
-                    ? formatCurrency(gbpEquivalent, "GBP")
-                    : "—"}
+                  {secondary ?? "—"}
                 </TableCell>
                 <TableCell>
                   <ProfitLossIndicator
@@ -162,19 +162,22 @@ function ProfitLossIndicator({
   value: number | null;
   changeToday: number | null;
 }) {
+  // Rate P/L is computed in USD (formula unchanged); only its display follows
+  // the switch.
+  const money = useMoney();
   let main;
   if (value == null || Math.abs(value) < 0.005) {
-    main = <span className={styles.plNeutral}>{formatCurrency(0, "USD")}</span>;
+    main = <span className={styles.plNeutral}>{money.format(0, "USD")}</span>;
   } else if (value > 0) {
     main = (
       <span className={`${styles.plPill} ${styles.plProfit}`}>
-        +{formatCurrency(value, "USD")}
+        {money.format(value, "USD", { signed: true })}
       </span>
     );
   } else {
     main = (
       <span className={`${styles.plPill} ${styles.plLoss}`}>
-        {formatCurrency(value, "USD")}
+        {money.format(value, "USD")}
       </span>
     );
   }
@@ -190,8 +193,7 @@ function ProfitLossIndicator({
             changeToday > 0 ? styles.plProfit : styles.plLoss
           }`}
         >
-          {changeToday > 0 ? "+" : ""}
-          {formatCurrency(changeToday, "USD")} today
+          {money.format(changeToday, "USD", { signed: true })} today
         </span>
       )}
     </div>

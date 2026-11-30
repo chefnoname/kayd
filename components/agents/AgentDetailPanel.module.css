@@ -117,3 +117,9 @@
   color: var(--kayd-danger-strong);
   font-weight: var(--kayd-font-weight-medium);
 }
+
+.currencyNote {
+  margin: 0;
+  color: var(--kayd-text-subtle);
+  font-size: var(--kayd-font-size-xs);
+}
