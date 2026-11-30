@@ -11,6 +11,8 @@ export interface Agent {
   created_at: string;
   /** Profit/loss amount based on rate differential × balance. Null when no data. */
   profit_loss?: number | null;
+  /** Change in the stored Rate P/L since the previous day (agent_pl_snapshots). Null when not stored. */
+  pl_change_today?: number | null;
 }
 
 export interface AgentDepositRow {

@@ -117,7 +117,10 @@ export function AgentTable({
                     : "—"}
                 </TableCell>
                 <TableCell>
-                  <ProfitLossIndicator value={agent.profit_loss ?? null} />
+                  <ProfitLossIndicator
+                    value={agent.profit_loss ?? null}
+                    changeToday={agent.pl_change_today ?? null}
+                  />
                 </TableCell>
                 <TableCell>
                   {formatLongDate(new Date(agent.created_at))}
@@ -152,16 +155,45 @@ export function AgentTable({
   );
 }
 
-function ProfitLossIndicator({ value }: { value: number | null }) {
+function ProfitLossIndicator({
+  value,
+  changeToday,
+}: {
+  value: number | null;
+  changeToday: number | null;
+}) {
+  let main;
   if (value == null || Math.abs(value) < 0.005) {
-    return <span className={styles.plNeutral}>{formatCurrency(0, "USD")}</span>;
-  }
-  if (value > 0) {
-    return (
-      <span className={styles.plProfit}>+{formatCurrency(value, "USD")}</span>
+    main = <span className={styles.plNeutral}>{formatCurrency(0, "USD")}</span>;
+  } else if (value > 0) {
+    main = (
+      <span className={`${styles.plPill} ${styles.plProfit}`}>
+        +{formatCurrency(value, "USD")}
+      </span>
+    );
+  } else {
+    main = (
+      <span className={`${styles.plPill} ${styles.plLoss}`}>
+        {formatCurrency(value, "USD")}
+      </span>
     );
   }
+
+  // Day-on-day move from the stored snapshot, e.g. "+$9.00 today".
+  const showChange = changeToday != null && Math.abs(changeToday) >= 0.005;
   return (
-    <span className={styles.plLoss}>{formatCurrency(value, "USD")}</span>
+    <div className={styles.plCell}>
+      {main}
+      {showChange && (
+        <span
+          className={`${styles.plChange} ${
+            changeToday > 0 ? styles.plProfit : styles.plLoss
+          }`}
+        >
+          {changeToday > 0 ? "+" : ""}
+          {formatCurrency(changeToday, "USD")} today
+        </span>
+      )}
+    </div>
   );
 }

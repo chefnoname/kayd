@@ -12,7 +12,7 @@
 }
 
 .sectionTitle {
-  font-size: var(--kayd-font-size-md);
+  font-size: var(--kayd-font-size-sm);
   font-weight: var(--kayd-font-weight-bold);
   color: var(--kayd-night);
 }

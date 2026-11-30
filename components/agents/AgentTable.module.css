@@ -105,6 +105,36 @@
   font-variant-numeric: tabular-nums;
 }
 
+.plCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+}
+
+.plPill {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--kayd-radius-pill);
+  white-space: nowrap;
+}
+
+.plPill.plProfit {
+  background: var(--kayd-success-bg-subtle);
+  border: 1px solid var(--kayd-success-border);
+}
+
+.plPill.plLoss {
+  background: var(--kayd-danger-bg-subtle);
+  border: 1px solid var(--kayd-danger-border);
+}
+
+.plChange {
+  font-size: var(--kayd-font-size-2xs);
+  font-weight: var(--kayd-font-weight-medium);
+  white-space: nowrap;
+}
+
 .plNeutral {
   color: var(--kayd-text-muted);
   font-variant-numeric: tabular-nums;
