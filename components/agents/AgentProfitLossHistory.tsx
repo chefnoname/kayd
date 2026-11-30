@@ -108,11 +108,8 @@ function PaymentRow({ r }: { r: PlRealised }) {
         <span className={styles.time}>{timeFormat.format(new Date(r.paidAt))}</span>
       </TableCell>
       <TableCell>
-        <span className={styles.eventText}>
-          <span className={styles.nowrap}>
-            Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")} =
-          </span>{" "}
-          <span className={styles.nowrap}>{formatCurrency(r.amountPaidUsd, "USD")}</span>
+        <span className={`${styles.eventText} ${styles.nowrap}`}>
+          Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")}
         </span>{" "}
         <span className={styles.lockedBadge}>Locked in</span>
       </TableCell>
