@@ -130,6 +130,30 @@
   --kayd-overlay: rgba(0, 0, 0, 0.65);
   --kayd-focus-ring: 0 0 0 2px rgba(45, 84, 94, 0.45);
 
+  /* ── Loading skeletons ─────────────────────────────────── */
+  --kayd-skeleton: #ece5d9;                       /* placeholder block on light surfaces */
+  --kayd-skeleton-shine: rgba(255, 255, 255, 0.65);
+  --kayd-skeleton-inverse: rgba(255, 255, 255, 0.16);       /* on night surfaces */
+  --kayd-skeleton-inverse-shine: rgba(255, 255, 255, 0.18);
+
+  /* ── Motion ────────────────────────────────────────────── *
+   * Restrained, fast motion for an all-day finance tool: nothing bounces and
+   * nothing makes the user wait. Use these instead of literal timings.
+   *   instant: press feedback, colour on hover
+   *   fast:    exits, small state changes, menus
+   *   base:    toggles, content fading in, dialogs opening
+   *   slow:    drawers and anything that travels across the screen
+   */
+  --kayd-duration-instant: 80ms;
+  --kayd-duration-fast: 120ms;
+  --kayd-duration-base: 180ms;
+  --kayd-duration-slow: 240ms;
+  --kayd-ease-standard: cubic-bezier(0.2, 0, 0, 1);  /* moves within the page */
+  --kayd-ease-out: cubic-bezier(0.16, 1, 0.3, 1);    /* things arriving; no overshoot */
+  --kayd-ease-in: cubic-bezier(0.4, 0, 1, 1);        /* things leaving */
+  --kayd-shimmer-duration: 1.6s;
+  --kayd-enter-distance: 4px;      /* how far content rises as it fades in */
+
   /* ── Layout ────────────────────────────────────────────── */
   --kayd-sidebar-width: 240px;
   --kayd-header-height: 64px;
@@ -140,4 +164,17 @@
    *   tablet  ≤ 960px
    *   desktop > 960px
    */
+}
+
+/* Reduced motion: anything timed with the tokens above collapses to (almost)
+   instant, and content no longer travels as it appears. Components also turn
+   off their own decorative animation (skeleton shimmer) explicitly. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --kayd-duration-instant: 1ms;
+    --kayd-duration-fast: 1ms;
+    --kayd-duration-base: 1ms;
+    --kayd-duration-slow: 1ms;
+    --kayd-enter-distance: 0px;
+  }
 }

@@ -48,7 +48,9 @@
   text-decoration: none;
   font-size: var(--kayd-font-size-base);
   font-weight: var(--kayd-font-weight-medium);
-  transition: background 120ms ease, color 120ms ease;
+  transition:
+    background var(--kayd-duration-fast) var(--kayd-ease-standard),
+    color var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
 .icon {
@@ -154,5 +156,30 @@
   }
   .label {
     overflow: visible;
+  }
+}
+
+/* Loading placeholder rows (app start, and the role-dependent link while the
+   role is being checked): link-sized, not interactive. */
+.placeholder,
+.placeholder:hover {
+  background: transparent;
+  pointer-events: none;
+}
+
+/* Links that appear after the role is known fade in rather than pop. */
+.revealed {
+  animation: revealed var(--kayd-duration-base) var(--kayd-ease-out) backwards;
+}
+
+@keyframes revealed {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revealed {
+    animation: none;
   }
 }

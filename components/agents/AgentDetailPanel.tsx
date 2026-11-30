@@ -17,6 +17,7 @@ import { useMoney } from "@/lib/use-money";
 import type { Agent, AgentDepositRow } from "./types";
 import { AgentProfitLossBreakdown } from "./AgentProfitLossBreakdown";
 import { AgentProfitLossHistory } from "./AgentProfitLossHistory";
+import { SkeletonTableRows } from "@/components/shared/Skeleton";
 import styles from "./AgentDetailPanel.module.css";
 
 interface AgentDetailPanelProps {
@@ -139,11 +140,18 @@ export function AgentDetailPanel({
           </TableHeader>
           <TableBody>
             {rows === null && (
-              <TableRow>
-                <TableCell colSpan={6} className={styles.muted}>
-                  Loading…
-                </TableCell>
-              </TableRow>
+              <SkeletonTableRows
+                rows={3}
+                label="Loading agent deposits"
+                columns={[
+                  { width: "6.5rem" },
+                  { width: "4.5rem" },
+                  { width: "4rem" },
+                  { width: "4.5rem" },
+                  { width: "4rem" },
+                  { width: "5rem" },
+                ]}
+              />
             )}
             {rows && rows.length === 0 && (
               <TableRow>

@@ -6,6 +6,8 @@ import { attentionAtom } from "@/lib/atoms";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
 import { useMoney } from "@/lib/use-money";
 import { Pill } from "@/components/shared/Pill";
+import { LoadingStatus, Skeleton, SkeletonText } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./NeedsAttention.module.css";
 
 /**
@@ -38,14 +40,15 @@ export function NeedsAttention() {
         )}
       </div>
 
-      {total === 0 ? (
-        <p className={styles.empty}>
-          {loaded
-            ? "Nothing needs attention. No agent is over the balance limit and no office is overdue a collection."
-            : "Checking agents and offices…"}
+      {!loaded && total === 0 ? (
+        <NeedsAttentionItemsSkeleton />
+      ) : total === 0 ? (
+        <p className={`${styles.empty} ${motion.fade}`}>
+          Nothing needs attention. No agent is over the balance limit and no
+          office is overdue a collection.
         </p>
       ) : (
-        <ul className={styles.list}>
+        <ul className={`${styles.list} ${motion.fade}`}>
           {highBalanceAgents.map((a) => (
             <li key={`a-${a.id}`} className={styles.item}>
               <Pill tone="danger">High balance</Pill>
@@ -88,6 +91,41 @@ export function NeedsAttention() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function NeedsAttentionItemsSkeleton() {
+  return (
+    <div aria-busy>
+      <LoadingStatus label="Checking agents and offices" />
+      <ul className={styles.list} aria-hidden>
+        {["78%", "64%"].map((w) => (
+          <li key={w} className={styles.item}>
+            <Skeleton radius="pill" width="5.75rem" height="1.375rem" />
+            <span className={styles.text}>
+              <SkeletonText width={w} />
+            </span>
+            <span className={styles.action}>
+              <SkeletonText inline width="7rem" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The whole card, for page-level loading skeletons. */
+export function NeedsAttentionSkeleton() {
+  return (
+    <section className={styles.card} aria-labelledby="needs-attention-title">
+      <div className={styles.head}>
+        <h2 id="needs-attention-title" className={styles.title}>
+          Needs attention
+        </h2>
+      </div>
+      <NeedsAttentionItemsSkeleton />
     </section>
   );
 }

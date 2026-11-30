@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { daysSince, getLocationStatus } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import type { RegionalOffice } from "./types";
+import { LoadingStatus, Skeleton, SkeletonText } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./LocationGrid.module.css";
 
 interface LocationGridProps {
@@ -32,7 +34,7 @@ export function LocationGrid({
   }
 
   return (
-    <div className={styles.grid}>
+    <div className={`${styles.grid} ${motion.fade}`}>
       {offices.map((o) => (
         <LocationCard
           key={o.id}
@@ -113,5 +115,40 @@ function LocationCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+/** Office cards while the list loads: same grid, same card anatomy. */
+export function LocationGridSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className={styles.grid} aria-busy>
+      <LoadingStatus label="Loading offices" />
+      {Array.from({ length: count }, (_, i) => (
+        <Card key={i} className={`${styles.card} ${styles.cardPlaceholder}`} aria-hidden>
+          <CardHeader>
+            <CardTitle className={styles.name}>
+              <SkeletonText width={["60%", "48%", "70%"][i % 3]} />
+            </CardTitle>
+          </CardHeader>
+          <CardContent className={styles.content}>
+            <div className={styles.amountRow}>
+              <span className={styles.amountLabel}>Cash held</span>
+              <span className={styles.amount}>
+                <SkeletonText inline width="7rem" />
+              </span>
+            </div>
+            <div className={styles.daysRow}>
+              <span className={styles.days}>
+                <SkeletonText width="75%" />
+              </span>
+            </div>
+            <div className={styles.actions}>
+              <Skeleton radius="md" width="7.5rem" height="2.25rem" />
+              <Skeleton radius="md" width="7rem" height="2.25rem" />
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
   );
 }

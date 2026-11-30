@@ -7,6 +7,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AgentSelector } from "./AgentSelector";
 import type { AgentDepositAgent } from "./types";
+import {
+  LoadingStatus,
+  Skeleton,
+  SkeletonControl,
+} from "@/components/shared/Skeleton";
 import styles from "./AgentDepositForm.module.css";
 
 export interface AgentDepositFormValues {
@@ -127,5 +132,27 @@ export function AgentDepositForm({
         {submitting ? "Saving…" : "Record Agent Deposit"}
       </Button>
     </form>
+  );
+}
+
+/** The deposit form while agents and today's rate load: same fields. */
+export function AgentDepositFormSkeleton() {
+  const fields: [string, boolean][] = [
+    ["Agent", false],
+    ["Cash received (GBP)", false],
+    ["Receipt number", false],
+    ["Notes (optional)", true],
+  ];
+  return (
+    <div className={styles.form} aria-busy>
+      <LoadingStatus label="Loading agents and today's rate" />
+      {fields.map(([label, multiline]) => (
+        <div key={label} className={styles.field} aria-hidden>
+          <Label>{label}</Label>
+          <SkeletonControl multiline={multiline} />
+        </div>
+      ))}
+      <Skeleton radius="md" width="100%" height="2.5rem" style={{ marginTop: "0.25rem" }} />
+    </div>
   );
 }

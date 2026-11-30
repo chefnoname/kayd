@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { ACCESS_ACTION_LABEL } from "@/lib/console/activity";
 import { formatDateTime } from "@/lib/console/format";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./KaydAccessList.module.css";
 
 type Row = {
@@ -49,7 +50,21 @@ export function KaydAccessList() {
       {error ? (
         <p className={styles.empty}>This list could not be loaded.</p>
       ) : rows === null ? (
-        <p className={styles.empty}>Loading…</p>
+        <div aria-busy>
+          <LoadingStatus label="Loading Kayd access" />
+          <ul className={styles.list} aria-hidden>
+            {["70%", "55%"].map((w) => (
+              <li key={w} className={styles.item}>
+                <div className={styles.placeholderText}>
+                  <SkeletonText width={w} />
+                </div>
+                <span className={styles.when}>
+                  <SkeletonText inline width="7rem" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : rows.length === 0 ? (
         <p className={styles.empty}>Kayd has not accessed your organisation.</p>
       ) : (

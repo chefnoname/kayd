@@ -23,12 +23,6 @@
   padding: 0.75rem 0;
 }
 
-.loading {
-  font-size: var(--kayd-font-size-md);
-  color: var(--kayd-text-disabled);
-  padding: 0.75rem 0;
-}
-
 .errorAlert {
   margin-top: 0.75rem;
 }

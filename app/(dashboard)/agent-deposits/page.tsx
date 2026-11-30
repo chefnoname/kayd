@@ -18,6 +18,9 @@ import {
   formatCurrency,
   toDateString,
 } from "@/lib/utils";
+import { AgentDepositFormSkeleton } from "@/components/agent-deposits/AgentDepositForm";
+import motion from "@/components/shared/motion.module.css";
+import { AgentDepositsPageSkeleton } from "./PageSkeleton";
 import styles from "./agent-deposits.module.css";
 
 const EMPTY_FORM: AgentDepositFormValues = {
@@ -207,8 +210,9 @@ function AgentDepositPageInner() {
       <div className={styles.layout}>
         <div className={styles.left}>
           {loading ? (
-            <p>Loading…</p>
+            <AgentDepositFormSkeleton />
           ) : (
+            <div className={motion.fade}>
             <AgentDepositForm
               agents={agents}
               values={form}
@@ -218,6 +222,7 @@ function AgentDepositPageInner() {
               submitting={submitting}
               rateMissing={!rate}
             />
+            </div>
           )}
         </div>
 
@@ -229,6 +234,7 @@ function AgentDepositPageInner() {
             sendRate={sendRate}
             receiveRate={receiveRate}
             rateDate={rateDate}
+            loading={loading}
           />
         </div>
       </div>
@@ -251,7 +257,7 @@ function AgentDepositPageInner() {
 // Page wraps inner component in Suspense because useSearchParams requires it.
 export default function AgentDepositPage() {
   return (
-    <Suspense fallback={<p>Loading…</p>}>
+    <Suspense fallback={<AgentDepositsPageSkeleton />}>
       <AgentDepositPageInner />
     </Suspense>
   );

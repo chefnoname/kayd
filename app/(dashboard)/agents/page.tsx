@@ -18,6 +18,9 @@ import {
   type AgentFilter,
 } from "@/components/agents/AgentSearchBar";
 import { AgentTable } from "@/components/agents/AgentTable";
+import { AgentTableSkeleton } from "@/components/agents/AgentTableSkeleton";
+import { SkeletonText } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import { AddAgentModal } from "@/components/agents/AddAgentModal";
 import { EditAgentModal } from "@/components/agents/EditAgentModal";
 import { AgentDetailModal } from "@/components/agents/AgentDetailModal";
@@ -49,6 +52,9 @@ export default function AgentsPage() {
   const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const today = toDateString();
+  // Placeholders only on the first load; a reload keeps the current list on
+  // screen until the new one arrives.
+  const initialLoading = loading && agents.length === 0;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -209,12 +215,18 @@ export default function AgentsPage() {
           <div className={styles.headerMeta}>
             <span className={styles.metaPill}>
               <span>Total agents</span>
-              <span className={styles.metaValue}>{agents.length}</span>
+              <span className={styles.metaValue}>
+                {initialLoading ? <SkeletonText inline width="1.5ch" /> : agents.length}
+              </span>
             </span>
             <span className={styles.metaPill}>
               <span>Outstanding</span>
               <span className={styles.metaValue}>
-                {money.format(totalOutstanding, "USD")}
+                {initialLoading ? (
+                  <SkeletonText inline width="5rem" />
+                ) : (
+                  money.format(totalOutstanding, "USD")
+                )}
               </span>
             </span>
             <Button onClick={() => setAddOpen(true)}>Add Agent</Button>
@@ -231,7 +243,11 @@ export default function AgentsPage() {
           </CardHeader>
           <CardContent>
             <div className={styles.summaryValue}>
-              {money.format(totalOutstanding, "USD")}
+              {initialLoading ? (
+                <SkeletonText width="9rem" />
+              ) : (
+                money.format(totalOutstanding, "USD")
+              )}
             </div>
           </CardContent>
         </Card>
@@ -242,7 +258,9 @@ export default function AgentsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className={styles.summaryValue}>{settledTodayCount}</div>
+            <div className={styles.summaryValue}>
+              {initialLoading ? <SkeletonText width="2ch" /> : settledTodayCount}
+            </div>
           </CardContent>
         </Card>
       </div>
@@ -254,13 +272,10 @@ export default function AgentsPage() {
         onFilterChange={setFilter}
       />
 
-      {loading ? (
-        <Card>
-          <CardContent style={{ padding: "1.25rem" }}>
-            Loading agents…
-          </CardContent>
-        </Card>
+      {initialLoading ? (
+        <AgentTableSkeleton />
       ) : (
+        <div className={motion.fade}>
         <AgentTable
           agents={sorted}
           onRowClick={(agent) => {
@@ -281,6 +296,7 @@ export default function AgentsPage() {
           onAddAgent={() => setAddOpen(true)}
           onDeleteAgent={handleDeleteAgent}
         />
+        </div>
       )}
 
       <CollectionCompanyList />

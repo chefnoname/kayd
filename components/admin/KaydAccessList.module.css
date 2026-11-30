@@ -55,6 +55,10 @@
   color: var(--kayd-text-muted);
 }
 
+.placeholderText {
+  flex: 1 1 auto;
+}
+
 .when {
   flex-shrink: 0;
   color: var(--kayd-text-subtle);

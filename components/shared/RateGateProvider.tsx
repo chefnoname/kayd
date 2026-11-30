@@ -36,7 +36,14 @@ export function useRateGate() {
  */
 const SESSION_KEY = "rateGateCleared";
 
-export function RateGateProvider({ children }: { children: React.ReactNode }) {
+export function RateGateProvider({
+  children,
+  fallback = null,
+}: {
+  children: React.ReactNode;
+  /** Shown while today's rates are being checked (e.g. a skeleton of the app). */
+  fallback?: React.ReactNode;
+}) {
   const [gateCleared, setGateCleared] = useState(false);
   const [checking, setChecking] = useState(true);
   const setRates = useSetAtom(rateAtom);
@@ -141,8 +148,8 @@ export function RateGateProvider({ children }: { children: React.ReactNode }) {
     setGateCleared(true);
   }
 
-  // While checking, render nothing (brief flash).
-  if (checking) return null;
+  // While checking, show the fallback (a skeleton of the app) instead.
+  if (checking) return <>{fallback}</>;
 
   return (
     <RateGateContext.Provider value={{ gateCleared }}>

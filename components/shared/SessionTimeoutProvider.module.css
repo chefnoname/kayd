@@ -14,7 +14,7 @@
   font-size: var(--kayd-font-size-md);
   font-weight: var(--kayd-font-weight-semibold);
   letter-spacing: 0.02em;
-  animation: slideDown 0.3s ease-out;
+  animation: slideDown var(--kayd-duration-slow) var(--kayd-ease-out);
 }
 
 @keyframes slideDown {

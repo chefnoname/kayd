@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/card";
 import { calculateAgentDeposit, formatCurrency } from "@/lib/utils";
 import type { AgentDepositAgent } from "./types";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./ConversionPreviewCard.module.css";
 
 interface ConversionPreviewCardProps {
@@ -18,6 +19,8 @@ interface ConversionPreviewCardProps {
   sendRate?: number | null;
   receiveRate?: number | null;
   rateDate?: string | null;
+  /** Still fetching the rate: show placeholders, not "rate not set". */
+  loading?: boolean;
 }
 
 export function ConversionPreviewCard({
@@ -27,7 +30,30 @@ export function ConversionPreviewCard({
   sendRate,
   receiveRate,
   rateDate,
+  loading,
 }: ConversionPreviewCardProps) {
+  if (loading) {
+    return (
+      <Card className={styles.card} aria-busy>
+        <CardHeader>
+          <CardTitle>Live preview</CardTitle>
+        </CardHeader>
+        <CardContent className={styles.content}>
+          <LoadingStatus label="Loading today's rate" />
+          {["Send rate", "Receive rate", "Rate date"].map((label) => (
+            <Row key={label} label={label} value={<SkeletonText inline width="6.5rem" />} />
+          ))}
+          <Divider />
+          <Row label="Cash received" value={<SkeletonText inline width="4.5rem" />} />
+          <Row label="USD equivalent" value={<SkeletonText inline width="5rem" />} strong />
+          <Divider />
+          <Row label="Agent owes" value={<SkeletonText inline width="4.5rem" />} />
+          <Row label="Remaining after" value={<SkeletonText inline width="5rem" />} strong />
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (!rate) {
     return (
       <Card className={styles.card}>
@@ -115,7 +141,7 @@ function Row({
   strong,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   strong?: boolean;
 }) {
   return (

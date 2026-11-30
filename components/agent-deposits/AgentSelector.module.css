@@ -59,6 +59,22 @@
   box-shadow: var(--kayd-shadow-popover);
   z-index: 30;
   overflow: hidden;
+  /* Same entrance as the app's dropdown menus */
+  transform-origin: top center;
+  animation: menuIn var(--kayd-duration-fast) var(--kayd-ease-out);
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
 }
 
 .searchRow {

@@ -7,7 +7,11 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { LocationGrid } from "@/components/locations/LocationGrid";
+import {
+  LocationGrid,
+  LocationGridSkeleton,
+} from "@/components/locations/LocationGrid";
+import { SkeletonText } from "@/components/shared/Skeleton";
 import { AddLocationModal } from "@/components/locations/AddLocationModal";
 import { LogCollectionModal } from "@/components/locations/LogCollectionModal";
 import { LocationHistoryDrawer } from "@/components/locations/LocationHistoryDrawer";
@@ -64,6 +68,10 @@ export default function LocationsPage() {
     load();
   }, [load]);
 
+  // Placeholders only on the first load; a reload keeps the current offices
+  // on screen until the new figures arrive.
+  const initialLoading = loading && offices.length === 0;
+
   const totalHeld = useMemo(
     () => offices.reduce((s, o) => s + o.cash_held_gbp, 0),
     [offices]
@@ -92,16 +100,26 @@ export default function LocationsPage() {
             Total held across all offices
           </div>
           <div className={styles.summaryValue}>
-            {money.format(totalHeld, "GBP")}
+            {initialLoading ? (
+              <SkeletonText tone="inverse" width="9rem" />
+            ) : (
+              money.format(totalHeld, "GBP")
+            )}
           </div>
         </div>
         <div className={styles.summaryHint}>
-          {offices.length} office{offices.length === 1 ? "" : "s"} tracked
+          {initialLoading ? (
+            <SkeletonText tone="inverse" width="7rem" />
+          ) : (
+            <>
+              {offices.length} office{offices.length === 1 ? "" : "s"} tracked
+            </>
+          )}
         </div>
       </div>
 
-      {loading ? (
-        <p>Loading…</p>
+      {initialLoading ? (
+        <LocationGridSkeleton />
       ) : (
         <LocationGrid
           offices={offices}

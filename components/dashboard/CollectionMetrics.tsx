@@ -4,7 +4,11 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { toDateString } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./CollectionMetrics.module.css";
+
+const LABELS = ["Today", "This week", "This month", "Deposit conversion rate"];
 
 interface CollectionMetricsProps {
   orgId: string;
@@ -33,6 +37,9 @@ export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
   const [monthly, setMonthly] = useState({ gbp: 0, usd: 0 });
   const money = useMoney();
   const [conversionRate, setConversionRate] = useState<number | null>(null);
+  // Presentation only: placeholders until the first figures arrive, instead
+  // of a row of zeros.
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,12 +104,15 @@ export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
       } else {
         setConversionRate(null);
       }
+      setLoaded(true);
     })();
 
     return () => {
       cancelled = true;
     };
   }, [orgId]);
+
+  if (!loaded) return <CollectionMetricsSkeleton />;
 
   const rows: [string, string][] = [
     ["Today", money.format(daily.gbp, "GBP", { known: { USD: daily.usd } })],
@@ -119,11 +129,36 @@ export function CollectionMetrics({ orgId }: CollectionMetricsProps) {
       <h2 id="collections-title" className={styles.title}>
         Collections
       </h2>
-      <dl className={styles.rows}>
+      <dl className={`${styles.rows} ${motion.fade}`}>
         {rows.map(([label, value]) => (
           <div key={label} className={styles.row}>
             <dt className={styles.label}>{label}</dt>
             <dd className={styles.value}>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** The collections card before its figures arrive. */
+export function CollectionMetricsSkeleton() {
+  return (
+    <section className={styles.card} aria-labelledby="collections-title" aria-busy>
+      <h2 id="collections-title" className={styles.title}>
+        Collections
+      </h2>
+      <LoadingStatus label="Loading collections" />
+      <dl className={styles.rows}>
+        {LABELS.map((label) => (
+          <div key={label} className={styles.row}>
+            <dt className={styles.label}>{label}</dt>
+            <dd className={styles.value}>
+              <SkeletonText
+                inline
+                width={label.startsWith("Deposit") ? "3.5rem" : "6.5rem"}
+              />
+            </dd>
           </div>
         ))}
       </dl>

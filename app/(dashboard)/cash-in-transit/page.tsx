@@ -6,7 +6,10 @@ import { getOrganisationId } from "@/lib/org";
 import { toDateString } from "@/lib/utils";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
-import { CITCollectionForm } from "@/components/cash-in-transit/CITCollectionForm";
+import {
+  CITCollectionForm,
+  CITCollectionFormSkeleton,
+} from "@/components/cash-in-transit/CITCollectionForm";
 import { CITHistoryTable } from "@/components/cash-in-transit/CITHistoryTable";
 import { CollectionCompanyList } from "@/components/agents/CollectionCompanyList";
 import { computeCollectionProfitLoss } from "@/components/cash-in-transit/profitLoss";
@@ -145,6 +148,7 @@ export default function CashInTransitPage() {
       />
 
       <div className={styles.sections}>
+        {!orgId && loading && <CITCollectionFormSkeleton />}
         {orgId && (
           <CITCollectionForm
             companies={companies}

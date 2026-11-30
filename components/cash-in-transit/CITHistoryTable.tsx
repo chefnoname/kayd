@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import type { CITCollection } from "./types";
+import { SkeletonTableRows } from "@/components/shared/Skeleton";
 import styles from "./CITHistoryTable.module.css";
 
 interface CITHistoryTableProps {
@@ -47,12 +48,22 @@ export function CITHistoryTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {loading && (
-                <TableRow>
-                  <TableCell colSpan={9} className={styles.muted}>
-                    Loading…
-                  </TableCell>
-                </TableRow>
+              {loading && collections.length === 0 && (
+                <SkeletonTableRows
+                  rows={5}
+                  label="Loading collections"
+                  columns={[
+                    { width: "6.5rem" },
+                    { width: "6rem", className: styles.nameCell },
+                    { width: "5rem" },
+                    { numeric: true, width: "5rem", className: styles.numeric },
+                    { numeric: true, width: "3.5rem", className: styles.numeric },
+                    { numeric: true, width: "3.5rem", className: styles.numeric },
+                    { numeric: true, width: "4rem", className: styles.numeric },
+                    { width: "6rem" },
+                    { width: "5rem" },
+                  ]}
+                />
               )}
               {!loading && collections.length === 0 && (
                 <TableRow>

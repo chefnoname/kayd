@@ -4,16 +4,69 @@
   gap: 0.5rem;
 }
 
+/* Segmented control: two equal segments and one thumb that slides between
+   them. Fixed segment widths, so nothing around it moves when it changes. */
 .group {
-  display: inline-flex;
-  padding: 2px;
+  --toggle-pad: 2px;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: var(--toggle-pad);
   border: 1px solid var(--kayd-border-strong);
   border-radius: var(--kayd-radius-pill);
   background: var(--kayd-surface);
+  transition: border-color var(--kayd-duration-fast) var(--kayd-ease-standard);
+}
+
+.group:hover:not([aria-disabled]) {
+  border-color: var(--kayd-sand-shadow);
+}
+
+.thumb {
+  position: absolute;
+  z-index: 0;
+  top: var(--toggle-pad);
+  bottom: var(--toggle-pad);
+  left: var(--toggle-pad);
+  width: calc(50% - var(--toggle-pad));
+  border-radius: var(--kayd-radius-pill);
+  background: var(--kayd-night);
+  box-shadow: 0 1px 2px rgba(18, 52, 59, 0.25);
+  opacity: 0;
+  transform: translateX(0);
+  transition: opacity var(--kayd-duration-fast) var(--kayd-ease-out);
+  pointer-events: none;
+}
+
+/* Shown once the saved choice has been applied; positioned by the choice. */
+.group[data-ready][data-selected="GBP"] .thumb,
+.group[data-ready][data-selected="USD"] .thumb {
+  opacity: 1;
+}
+
+.group[data-selected="USD"] .thumb {
+  transform: translateX(100%);
+}
+
+/* Slides only after the first paint with the right choice, never on restore. */
+.group[data-animate] .thumb {
+  transition:
+    opacity var(--kayd-duration-fast) var(--kayd-ease-out),
+    transform var(--kayd-duration-base) var(--kayd-ease-standard),
+    scale var(--kayd-duration-instant) var(--kayd-ease-standard);
+  will-change: transform;
+}
+
+/* Pressed: the thumb gives slightly under the pointer. */
+.group:has(.option:active:not(:disabled)) .thumb {
+  scale: 0.96;
 }
 
 .option {
-  min-width: 2rem;
+  position: relative;
+  z-index: 1;
+  min-width: 2.25rem;
   height: 1.75rem;
   padding: 0 0.625rem;
   border: 0;
@@ -22,16 +75,27 @@
   color: var(--kayd-text-muted);
   font-size: var(--kayd-font-size-sm);
   font-weight: var(--kayd-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--kayd-duration-base) var(--kayd-ease-standard),
+    background-color var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
-.option:hover:not(:disabled) {
+.option:hover:not(:disabled):not(.active) {
   color: var(--kayd-text);
+  background: var(--kayd-sand-50);
+}
+
+.option:active:not(:disabled):not(.active) {
+  background: var(--kayd-sand-100);
 }
 
 .option:focus-visible {
   outline: 2px solid var(--kayd-night);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .option:disabled {
@@ -39,10 +103,17 @@
   cursor: not-allowed;
 }
 
-.option.active,
-.option.active:hover {
-  background: var(--kayd-night);
+/* Until the thumb is shown, the selected label keeps the plain colour (it
+   would otherwise be white on white). */
+.group[data-ready] .option.active {
   color: var(--kayd-text-inverse);
+  cursor: default;
+}
+
+/* Two 2.25rem segments + 2px padding + 1px border on each side */
+.groupPlaceholder {
+  width: calc(4.5rem + 6px);
+  height: calc(1.75rem + 6px);
 }
 
 .hint {
@@ -62,4 +133,27 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+@media (max-width: 640px) {
+  .groupPlaceholder {
+    width: calc(2 * var(--kayd-touch-target) + 6px);
+    height: calc(var(--kayd-touch-target) + 6px);
+  }
+
+  /* The global phone rule makes buttons 44px tall; keep the pill compact but
+     give each segment a full-size touch area. */
+  .option {
+    min-width: var(--kayd-touch-target);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group[data-animate] .thumb {
+    transition: none;
+  }
+
+  .group:has(.option:active:not(:disabled)) .thumb {
+    scale: none;
+  }
 }

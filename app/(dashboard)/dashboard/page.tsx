@@ -10,16 +10,27 @@ import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Pill } from "@/components/shared/Pill";
 import { Button } from "@/components/ui/button";
 import { AlertsBanner } from "@/components/dashboard/AlertsBanner";
-import { CashPosition } from "@/components/dashboard/CashPosition";
+import {
+  CashPosition,
+  CashPositionSkeleton,
+} from "@/components/dashboard/CashPosition";
 import { NeedsAttention } from "@/components/dashboard/NeedsAttention";
 import {
   ActivityFeed,
   type ActivityRow,
 } from "@/components/dashboard/ActivityFeed";
-import { OfficeSettings } from "@/components/dashboard/OfficeSettings";
+import {
+  OfficeSettings,
+  OfficeSettingsSkeleton,
+} from "@/components/dashboard/OfficeSettings";
 import { EditableStatCard } from "@/components/dashboard/EditableStatCard";
 import { BankDetailsCard } from "@/components/dashboard/BankDetailsCard";
-import { CollectionMetrics } from "@/components/dashboard/CollectionMetrics";
+import {
+  CollectionMetrics,
+  CollectionMetricsSkeleton,
+} from "@/components/dashboard/CollectionMetrics";
+import { Skeleton } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import type { DailyBalance } from "@/components/dashboard/types";
 import { toDateString } from "@/lib/utils";
 import styles from "./dashboard.module.css";
@@ -280,6 +291,9 @@ export default function DashboardPage() {
         description={
           <span className={styles.dateLine}>
             <span>{longDate}</span>
+            {!balance && loadingActivity && (
+              <Skeleton radius="pill" width="5.5rem" height="1.375rem" />
+            )}
             {balance &&
               (balance.is_closed ? (
                 <Pill tone="info" dot>
@@ -314,7 +328,12 @@ export default function DashboardPage() {
         />
       )}
 
+      {/* Placeholders only while the first load is running: if it finishes
+          without a balance, nothing is shown, as before. */}
+      {!balance && loadingActivity && <CashPositionSkeleton />}
+
       {balance && (
+        <div className={motion.fade}>
         <CashPosition
           cashInSafeGBP={balance.cash_in_safe_gbp}
           openingGBP={balance.opening_gbp}
@@ -326,15 +345,21 @@ export default function DashboardPage() {
           owingAgents={owingAgents}
           onSaveCashInSafe={(next) => patchBalance({ cash_in_safe_gbp: next })}
         />
+        </div>
       )}
 
       <div className={styles.split}>
         <NeedsAttention />
-        {orgId && <CollectionMetrics orgId={orgId} />}
+        {orgId ? (
+          <CollectionMetrics orgId={orgId} />
+        ) : (
+          loadingActivity && <CollectionMetricsSkeleton />
+        )}
       </div>
 
       <div className={styles.split}>
         <ActivityFeed rows={activity} loading={loadingActivity} />
+        {!(balance && orgId) && loadingActivity && <OfficeSettingsSkeleton />}
         {balance && orgId && (
           <OfficeSettings>
             <EditableStatCard

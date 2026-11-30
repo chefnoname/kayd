@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SkeletonControl, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./ClosingBalanceInput.module.css";
 
 interface ClosingBalanceInputProps {
@@ -33,6 +34,19 @@ export function ClosingBalanceInput({
       />
       <p className={styles.hint}>
         Enter the total cash physically counted in the safe at end of day.
+      </p>
+    </div>
+  );
+}
+
+/** The count field before the day has loaded (not yet usable). */
+export function ClosingBalanceInputSkeleton() {
+  return (
+    <div className={styles.field} aria-hidden>
+      <Label>Physical cash count (GBP)</Label>
+      <SkeletonControl />
+      <p className={styles.hint}>
+        <SkeletonText width="80%" />
       </p>
     </div>
   );

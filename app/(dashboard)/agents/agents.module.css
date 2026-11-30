@@ -28,6 +28,7 @@
 
 .metaValue {
   font-weight: var(--kayd-font-weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 
 .summaryGrid {
@@ -45,6 +46,7 @@
 }
 
 .summaryValue {
+  font-variant-numeric: tabular-nums;
   font-size: var(--kayd-font-size-4xl);
   font-weight: var(--kayd-font-weight-bold);
   color: var(--kayd-night-shadow);

@@ -27,7 +27,12 @@
 
 .card {
   border-width: 2px;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--kayd-duration-base) var(--kayd-ease-standard);
+}
+
+/* Placeholder cards have a neutral border: status is unknown yet. */
+.cardPlaceholder {
+  border-color: var(--kayd-border);
 }
 
 .borderGreen {

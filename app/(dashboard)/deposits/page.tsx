@@ -8,6 +8,7 @@ import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DepositSummaryCards } from "@/components/deposits/DepositSummaryCards";
+import motion from "@/components/shared/motion.module.css";
 import { DepositTable } from "@/components/deposits/DepositTable";
 import { AddDepositModal } from "@/components/deposits/AddDepositModal";
 import { EditDepositModal } from "@/components/deposits/EditDepositModal";
@@ -94,6 +95,10 @@ export default function DepositsPage() {
     load();
   }, [load]);
 
+  // Placeholders only on the first load; a reload keeps the current ledger
+  // on screen until the new one arrives.
+  const initialLoading = loading && deposits.length === 0;
+
   const { totalHeldUSD, activeCount } = useMemo(() => {
     const held = deposits.filter((d) => d.status === "held");
     return {
@@ -127,12 +132,14 @@ export default function DepositsPage() {
       <DepositSummaryCards
         totalHeldUSD={totalHeldUSD}
         activeCount={activeCount}
+        loading={initialLoading}
       />
 
-      {loading ? (
-        <p>Loading…</p>
-      ) : (
+      {/* The table (with its filter tabs) stays put while it loads; only the
+          rows are placeholders, and only on the first load. */}
+      <div className={initialLoading ? undefined : motion.fade}>
         <DepositTable
+          loading={initialLoading}
           deposits={filtered}
           filter={filter}
           onFilterChange={setFilter}
@@ -140,7 +147,7 @@ export default function DepositsPage() {
           onEdit={(d) => setEditTarget(d)}
           onRowClick={(d) => setDetailTarget(d)}
         />
-      )}
+      </div>
 
       <AddDepositModal
         open={addOpen}

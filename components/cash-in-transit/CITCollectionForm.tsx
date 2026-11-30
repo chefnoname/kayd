@@ -15,6 +15,11 @@ import {
 import { toDateString } from "@/lib/utils";
 import type { BranchOffice } from "./types";
 import type { CollectionCompany } from "@/components/agents/types";
+import {
+  LoadingStatus,
+  Skeleton,
+  SkeletonControl,
+} from "@/components/shared/Skeleton";
 import styles from "./CITCollectionForm.module.css";
 
 interface CITCollectionFormProps {
@@ -264,6 +269,42 @@ export function CITCollectionForm({
             {submitting ? "Saving…" : "Log Collection"}
           </Button>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The collection form before the organisation and its lists have loaded. */
+export function CITCollectionFormSkeleton() {
+  const rows = [
+    ["Collection company", "Date"],
+    ["HQ sale rate", "Receive rate"],
+    ["Amount (USD)"],
+  ];
+  return (
+    <Card aria-busy>
+      <CardHeader>
+        <CardTitle>Log a Collection</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <LoadingStatus label="Loading the collection form" />
+        <div className={styles.form} aria-hidden>
+          {rows.map((labels) => (
+            <div key={labels[0]} className={styles.row}>
+              {labels.map((label) => (
+                <div key={label} className={styles.field}>
+                  <Label>{label}</Label>
+                  <SkeletonControl />
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className={styles.field}>
+            <Label>Branch</Label>
+            <SkeletonControl />
+          </div>
+          <Skeleton radius="md" width="9rem" height="2.5rem" />
+        </div>
       </CardContent>
     </Card>
   );

@@ -8,6 +8,7 @@ import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { EODSummaryPanel } from "@/components/eod/EODSummaryPanel";
 import { ClosingBalanceInput } from "@/components/eod/ClosingBalanceInput";
+import { EndOfDayBodySkeleton } from "./PageSkeleton";
 import { ReconciliationResult } from "@/components/eod/ReconciliationResult";
 import { CloseDayButton } from "@/components/eod/CloseDayButton";
 import { AlreadyClosedState } from "@/components/eod/AlreadyClosedState";
@@ -236,7 +237,7 @@ export default function EndOfDayPage() {
         </Alert>
       )}
 
-      {loading && <p>Loading…</p>}
+      {loading && <EndOfDayBodySkeleton />}
 
       {!loading && !balance && (
         <Alert variant="destructive">

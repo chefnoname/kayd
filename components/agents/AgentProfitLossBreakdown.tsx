@@ -19,6 +19,7 @@ import {
   type RatePoint,
 } from "./profitLoss";
 import type { Agent } from "./types";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./AgentProfitLossBreakdown.module.css";
 
 interface AgentProfitLossBreakdownProps {
@@ -185,7 +186,12 @@ export function AgentProfitLossBreakdown({ agent }: AgentProfitLossBreakdownProp
       </div>
 
       {error && <p className={styles.note}>{error}</p>}
-      {!error && !data && <p className={styles.note}>Loading…</p>}
+      {!error && !data && (
+        <div className={styles.note}>
+          <LoadingStatus label="Loading today's figure" />
+          <SkeletonText lines={3} width="60%" />
+        </div>
+      )}
 
       {data && data.breakdown.status !== "ok" && (
         <p className={styles.note}>{EMPTY_MESSAGES[data.breakdown.status]}</p>

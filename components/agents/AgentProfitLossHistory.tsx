@@ -22,6 +22,7 @@ import {
 } from "./profitLossHistory";
 import { poundsAtRate } from "./profitLoss";
 import type { Agent } from "./types";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./AgentProfitLossHistory.module.css";
 
 interface AgentProfitLossHistoryProps {
@@ -269,7 +270,12 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
       </div>
 
       {error && <p className={styles.note}>{error}</p>}
-      {!error && !loaded && <p className={styles.note}>Loading history…</p>}
+      {!error && !loaded && (
+        <div className={styles.note}>
+          <LoadingStatus label="Loading history" />
+          <SkeletonText lines={3} width="55%" />
+        </div>
+      )}
 
       {summary?.mismatch && summary.today && (
         <p className={styles.warn}>

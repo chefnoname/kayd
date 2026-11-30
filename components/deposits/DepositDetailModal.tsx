@@ -15,6 +15,8 @@ import { useMoney } from "@/lib/use-money";
 import { buildDepositHistory, type HistoryEntry } from "./history";
 import { DepositStatusBadge } from "./DepositStatusBadge";
 import type { Deposit, DepositMovement } from "./types";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./DepositDetailModal.module.css";
 
 interface DepositDetailModalProps {
@@ -221,7 +223,29 @@ export function DepositDetailModal({
           <div className={styles.historyBlock}>
             <span className={styles.label}>History</span>
             {history.status === "loading" && (
-              <p className={styles.historyMessage}>Loading history…</p>
+              <div aria-busy>
+                <LoadingStatus label="Loading history" />
+                <ol className={styles.history} aria-hidden>
+                  {["55%", "45%"].map((w) => (
+                    <li key={w} className={styles.entry}>
+                      <div className={styles.entryMain}>
+                        <span className={styles.entryTitle}>
+                          <SkeletonText inline width="9rem" />
+                        </span>
+                        <span className={styles.entryChange}>
+                          <SkeletonText inline width="4.5rem" />
+                        </span>
+                      </div>
+                      <div className={styles.entryMeta}>
+                        <SkeletonText inline width={w} />
+                        <span className={styles.entryBalance}>
+                          <SkeletonText inline width="6rem" />
+                        </span>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             )}
             {history.status === "error" && (
               <p className={styles.historyError}>
@@ -229,7 +253,7 @@ export function DepositDetailModal({
               </p>
             )}
             {trail && (
-              <ol className={styles.history}>
+              <ol className={`${styles.history} ${motion.fade}`}>
                 {trail.entries.map((e) => (
                   <li key={e.id} className={styles.entry}>
                     <div className={styles.entryMain}>
