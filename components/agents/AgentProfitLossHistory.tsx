@@ -22,7 +22,6 @@ import {
   type PlRealised,
   type PlSnapshot,
 } from "./profitLossHistory";
-import { poundsAtRate } from "./profitLoss";
 import {
   CSV_MAX_MONTHS,
   STORED_HISTORY_START,
@@ -77,41 +76,11 @@ function Signed({ value, strong }: { value: number | null; strong?: boolean }) {
   return <span className={`${styles.loss} ${cls}`}>{formatCurrency(value, "USD")}</span>;
 }
 
-/**
- * The Rate P/L sum with this row's numbers:
- * £pounds (= $balance ÷ starting rate) × (rate − starting rate).
- */
-function PoundsFormula({
-  balanceUsd,
-  basisRate,
-  rate,
-}: {
-  balanceUsd: number;
-  basisRate: number | null;
-  rate: number;
-}) {
-  const pounds = poundsAtRate(balanceUsd, basisRate);
-  if (pounds == null || basisRate == null || !(balanceUsd > 0)) return null;
-  return (
-    <div className={styles.eventSub}>
-      {formatCurrency(pounds, "GBP")} (= {formatCurrency(balanceUsd, "USD")} ÷{" "}
-      {formatRate(basisRate)}) × ({formatRate(rate)} − {formatRate(basisRate)})
-    </div>
-  );
-}
-
 function DayRow({ s }: { s: PlSnapshot }) {
   return (
     <TableRow>
       <TableCell className={styles.nowrap}>{formatLongDate(new Date(s.businessDate))}</TableCell>
-      <TableCell className={styles.muted}>
-        Daily position
-        <PoundsFormula
-          balanceUsd={s.balanceUsd}
-          basisRate={s.basisRate}
-          rate={s.receiveRate}
-        />
-      </TableCell>
+      <TableCell className={styles.muted}>Daily position</TableCell>
       <TableCell className={styles.num}>
         {s.basisRate != null ? `${formatRate(s.basisRate)} → ` : ""}
         {formatRate(s.receiveRate)}
@@ -135,33 +104,17 @@ function PaymentRow({ r }: { r: PlRealised }) {
   return (
     <TableRow className={styles.paymentRow}>
       <TableCell className={styles.nowrap}>
-        <div className={styles.dateCell}>
-          <span>{formatLongDate(new Date(r.businessDate))}</span>
-          <span className={styles.time}>{timeFormat.format(new Date(r.paidAt))}</span>
-        </div>
+        {formatLongDate(new Date(r.businessDate))}{" "}
+        <span className={styles.time}>{timeFormat.format(new Date(r.paidAt))}</span>
       </TableCell>
       <TableCell>
+        <span className={styles.eventText}>
+          <span className={styles.nowrap}>
+            Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")} =
+          </span>{" "}
+          <span className={styles.nowrap}>{formatCurrency(r.amountPaidUsd, "USD")}</span>
+        </span>{" "}
         <span className={styles.lockedBadge}>Locked in</span>
-        <div className={styles.eventText}>
-          Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")} ={" "}
-          {formatCurrency(r.amountPaidUsd, "USD")}
-        </div>
-        <PoundsFormula
-          balanceUsd={r.balanceBeforeUsd}
-          basisRate={r.basisRate}
-          rate={r.paymentRate}
-        />
-        {!isZero(r.carriedPl) && (
-          <div className={styles.eventSub}>
-            <Signed value={r.realisedPl} /> on the amount paid,{" "}
-            <Signed value={r.carriedPl} /> on the{" "}
-            {formatCurrency(Math.max(r.balanceAfterUsd, 0), "USD")} still owed (now
-            measured from {formatRate(r.paymentRate)})
-          </div>
-        )}
-        {r.basisRate == null && (
-          <div className={styles.eventSub}>First deposit: no earlier rate to measure from.</div>
-        )}
       </TableCell>
       <TableCell className={styles.num}>
         {r.basisRate != null ? `${formatRate(r.basisRate)} → ` : ""}

@@ -63,6 +63,14 @@
   background: var(--kayd-surface);
 }
 
+/* Narrower side padding than the table default so a payment's event fits on
+   two lines in the modal. */
+.scroll th,
+.scroll td {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -79,11 +87,6 @@
 
 .muted {
   color: var(--kayd-text-subtle);
-}
-
-.dateCell {
-  display: flex;
-  flex-direction: column;
 }
 
 .time {
@@ -110,15 +113,8 @@
 }
 
 .eventText {
-  margin-top: 0.2rem;
   font-weight: var(--kayd-font-weight-medium);
   color: var(--kayd-night-shadow);
-}
-
-.eventSub {
-  margin-top: 0.15rem;
-  font-size: var(--kayd-font-size-2xs);
-  color: var(--kayd-text-muted);
 }
 
 .gain {
