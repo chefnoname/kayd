@@ -9,6 +9,7 @@ import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { CITCollectionForm } from "@/components/cash-in-transit/CITCollectionForm";
 import { CITHistoryTable } from "@/components/cash-in-transit/CITHistoryTable";
 import { CollectionCompanyList } from "@/components/agents/CollectionCompanyList";
+import { computeCollectionProfitLoss } from "@/components/cash-in-transit/profitLoss";
 import type { CITCollection, BranchOffice } from "@/components/cash-in-transit/types";
 import type { CollectionCompany } from "@/components/agents/types";
 import styles from "./cash-in-transit.module.css";
@@ -106,10 +107,7 @@ export default function CashInTransitPage() {
         const recRate = c.receive_rate != null ? Number(c.receive_rate) : (rateByDate[c.date] ?? null);
         const hqRate = Number(c.hq_sale_rate);
         const amt = Number(c.amount_usd);
-        let profitLoss: number | null = null;
-        if (recRate != null) {
-          profitLoss = Math.round((hqRate - recRate) * amt * 100) / 100;
-        }
+        const profitLoss = computeCollectionProfitLoss(amt, hqRate, recRate);
 
         return {
           id: c.id,

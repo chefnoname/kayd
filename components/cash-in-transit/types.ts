@@ -14,7 +14,11 @@ export interface CITCollection {
   created_at: string;
   /** Agent collection rate from rate_entries for the same date */
   agent_rate: number | null;
-  /** (hq_sale_rate - agent_rate) * amount_usd */
+  /**
+   * (amount_usd ÷ agent_rate) × (hq_sale_rate − agent_rate), in USD, rounded
+   * once to the cent. Null when there is no receive rate above zero.
+   * See computeCollectionProfitLoss in ./profitLoss.ts. Not stored.
+   */
   profit_loss: number | null;
 }
 
