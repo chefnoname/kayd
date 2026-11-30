@@ -52,63 +52,77 @@ function paid(id: string, date: string, time: string, locked: number, extra: Par
 
 describe("rateProfitLossCents (same maths as public.agent_rate_pl)", () => {
   test("exact decimal arithmetic, no floating-point drift", () => {
-    // (1.29 − 1.25) × 10050 = 402 exactly; the float product is 401.99999…
-    expect(rateProfitLossCents(1.29, 1.25, 10050)).toBe(40200);
-    // 0.1 + 0.2 style traps
+    // 10050 ÷ 1.25 = £8,040 × 0.04 = 321.60 exactly
+    expect(rateProfitLossCents(1.29, 1.25, 10050)).toBe(32160);
+    // 0.30 ÷ 1.2 × 0.1 = 0.025 exactly (the float maths gives 0.02499…)
     expect(rateProfitLossCents(1.3, 1.2, 0.3)).toBe(3);
   });
 
-  test("rounds half away from zero, like Postgres round(numeric, 2)", () => {
-    // 0.000001 × 5000.00 = 0.005 → 0.01 ; negative → −0.01
-    expect(rateProfitLossCents(1.250001, 1.25, 5000)).toBe(1);
-    expect(rateProfitLossCents(1.25, 1.250001, 5000)).toBe(-1);
-    // 0.000003 × 1500.00 = 0.0045 → 0.00
+  test("rounds once, half away from zero, on the exact fraction", () => {
+    // 0.01 ÷ 1.25 × 0.625 = 0.005 → 0.01 ; negative → −0.01
+    expect(rateProfitLossCents(1.875, 1.25, 0.01)).toBe(1);
+    expect(rateProfitLossCents(0.625, 1.25, 0.01)).toBe(-1);
+    // 6250 ÷ 1.25 × 0.000001 = 0.005 → 0.01
+    expect(rateProfitLossCents(1.250001, 1.25, 6250)).toBe(1);
+    expect(rateProfitLossCents(1.249999, 1.25, 6250)).toBe(-1);
+    // 1500 ÷ 1.25 × 0.000003 = 0.0036 → 0.00
     expect(rateProfitLossCents(1.250003, 1.25, 1500)).toBe(0);
+    // 1000 ÷ 1.3 × −0.03 = −23.0769… → −23.08
+    expect(rateProfitLossCents(1.27, 1.3, 1000)).toBe(-2308);
   });
 
   test("large balances stay exact", () => {
     expect(rateProfitLossCents(1.271234, 1.265432, 98765432.1)).toBe(
-      // 0.005802 × 98,765,432.10 = 573,037.0370442 → 573,037.04
-      57303704
+      // 98,765,432.10 × 0.005802 ÷ 1.265432 = 452,839.05973… → 452,839.06
+      45283906
     );
   });
 
+  test("a starting rate of zero is refused", () => {
+    expect(() => rateProfitLossCents(1.3, 0, 1000)).toThrow(RangeError);
+  });
+
   test("the headline uses it", () => {
-    expect(computeRateProfitLoss(10050, 1.25, 1.29)).toBe(402);
-    expect(computeRateProfitLoss(5000, 1.25, 1.250001)).toBe(0.01);
+    expect(computeRateProfitLoss(10050, 1.25, 1.29)).toBe(321.6);
+    expect(computeRateProfitLoss(6250, 1.25, 1.250001)).toBe(0.01);
   });
 });
 
-describe("the client's example: +400 today, +409 tomorrow, then the agent pays", () => {
-  // Agent owes $10,000; last deposit at 1.2500.
-  const day1 = rateProfitLossCents(1.29, 1.25, 10000) / 100;
-  const day2 = rateProfitLossCents(1.2909, 1.25, 10000) / 100;
+describe("the owner's example: +320 today, +327.20 tomorrow, then the agent pays", () => {
+  // Agent owes $10,000 taken at 1.2500, i.e. £8,000.
+  const day1 = rateProfitLossCents(1.29, 1.25, 10000);
+  const day2 = rateProfitLossCents(1.2909, 1.25, 10000);
 
   test("daily positions and the day-on-day change", () => {
-    expect(day1).toBe(400);
-    expect(day2).toBe(409);
+    // £8,000 × 0.04 = 320 (the old formula gave 400)
+    expect(day1).toBe(32000);
+    // £8,000 × 0.0409 = 327.20
+    expect(day2).toBe(32720);
     // change_pl = unrealised − previous unrealised + locked in since then
-    expect(day2 - day1 + 0).toBe(9);
+    expect((day2 - day1 + 0) / 100).toBe(7.2);
   });
 
-  test("paying in full on day 2 locks in +409 and the day still shows +9", () => {
-    // Paid at 1.2909: locked_in = (1.2909 − 1.25) × 10,000 = 409
-    const locked = rateProfitLossCents(1.2909, 1.25, 10000) / 100;
-    expect(locked).toBe(409);
+  test("paying in full on day 2 locks in +327.20 and the day still shows +7.20", () => {
+    // Paid at 1.2909: locked_in = £8,000 × (1.2909 − 1.25)
+    const locked = rateProfitLossCents(1.2909, 1.25, 10000);
+    expect(locked).toBe(32720);
     // Afterwards nothing is owed, so the stored unrealised is 0
-    const change = 0 - day1 + locked;
-    expect(change).toBe(9);
+    expect((0 - day1 + locked) / 100).toBe(7.2);
   });
 
   test("paying part on day 2 splits the lock-in between paid and still owed", () => {
-    // Pays $4,000 of the $10,000
+    // Pays $4,000 of the $10,000: £3,200 of the £8,000 at the starting rate
     const locked = rateProfitLossCents(1.2909, 1.25, 10000);
     const realised = rateProfitLossCents(1.2909, 1.25, 4000);
     const carried = locked - realised;
-    expect([locked, realised, carried]).toEqual([40900, 16360, 24540]);
+    // £3,200 × 0.0409 = 130.88 realised; £4,800 × 0.0409 = 196.32 carried
+    expect([locked, realised, carried]).toEqual([32720, 13088, 19632]);
+    expect(realised + carried).toBe(locked);
     // $6,000 still owed is now measured from 1.2909: 0 that day
     expect(rateProfitLossCents(1.2909, 1.2909, 6000)).toBe(0);
-    expect((0 - 40000 + locked) / 100).toBe(9);
+    expect((0 - day1 + locked) / 100).toBe(7.2);
+    // Next day at 1.3000: 6000 ÷ 1.2909 × 0.0091 = 42.2960… → 42.30
+    expect(rateProfitLossCents(1.3, 1.2909, 6000)).toBe(4230);
   });
 });
 
@@ -148,13 +162,14 @@ describe("mapping database rows", () => {
       payment_rate: "1.290900",
       balance_before_usd: "10000.00",
       balance_after_usd: "6000.00",
-      realised_pl: "163.60",
-      carried_pl: "245.40",
-      locked_in_pl: "409.00",
+      realised_pl: "130.88",
+      carried_pl: "196.32",
+      locked_in_pl: "327.20",
     });
-    expect(r.lockedInPl).toBe(409);
+    expect(r.lockedInPl).toBe(327.2);
     expect(r.basisRate).toBe(1.25);
-    expect(r.realisedPl + r.carriedPl).toBe(409);
+    expect(r.realisedPl).toBe(130.88);
+    expect(r.carriedPl).toBe(196.32);
   });
 });
 

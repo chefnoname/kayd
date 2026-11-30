@@ -1,21 +1,30 @@
 /**
  * Rate profit/loss for an agent ("Rate P/L" on the Agents page).
  *
- * The figure is a mark-to-market of what the agent still owes:
+ * The office is in the UK, holds pounds and converts them to dollars at the
+ * rate on the day. What the agent owes (USD) was taken at the rate on the
+ * agent's most recent deposit, so it stands for
  *
- *   P/L = (today's receive rate − rate used on the agent's most recent deposit)
- *         × outstanding balance (USD)
+ *   pounds = outstanding balance (USD) ÷ rate on the last deposit
+ *
+ * and the gain or loss is those pounds converted at today's rate instead:
+ *
+ *   P/L (USD) = pounds × (today's receive rate − rate on the last deposit)
+ *             = balance × (today's rate − deposit rate) ÷ deposit rate
+ *
+ * A higher rate today is a gain. Rates are USD per GBP.
  *
  * It is only shown when there is a receive rate for today, the agent has at
- * least one deposit, and the agent owes more than zero.
+ * least one deposit (with a rate above zero), and the agent owes more than zero.
  *
- * The same formula is stored each day in agent_pl_snapshots (migration 021,
- * public.agent_rate_pl()); see profitLossHistory.ts for the stored history.
+ * The same formula is stored each day in agent_pl_snapshots
+ * (public.agent_rate_pl(), migration 022); see profitLossHistory.ts for the
+ * stored history.
  *
  * The breakdown splits that same figure into one entry per receive-rate change
- * since the most recent deposit. Each entry is (new rate − previous rate) ×
- * outstanding balance. The rate changes chain from the deposit rate to today's
- * rate, so the entries always add up to the headline figure (to the cent).
+ * since the most recent deposit. Each entry is pounds × (new rate − previous
+ * rate). The rate changes chain from the deposit rate to today's rate, so the
+ * entries always add up to the headline figure (to the cent).
  *
  * Pure functions only: no Supabase, no React. Shared by the Agents page (the
  * headline number) and AgentDetailPanel (the breakdown).
@@ -56,6 +65,11 @@ export interface ProfitLossBreakdown {
   status: ProfitLossStatus;
   /** Same value as computeRateProfitLoss for the same inputs. */
   total: number | null;
+  /**
+   * Pounds the balance stands for at the starting rate (balance ÷ deposit
+   * rate), for display. Null unless status is "ok".
+   */
+  poundsAtBasis: number | null;
   /** Newest first. Empty unless status is "ok". */
   entries: ProfitLossEntry[];
 }
@@ -68,7 +82,19 @@ function toScaled(value: number, decimals: number): bigint {
   return BigInt(value.toFixed(decimals).replace(".", ""));
 }
 
-/** n / d rounded half away from zero, like Postgres round() on numeric. */
+/**
+ * A starting rate the formula can divide by: finite and above zero at 6
+ * decimals (numeric(12, 6)), as public.agent_rate_pl() checks with
+ * round(basis, 6) > 0.
+ */
+export function isUsableBasisRate(rate: number | null | undefined): rate is number {
+  return rate != null && Number.isFinite(rate) && toScaled(rate, 6) > BigInt(0);
+}
+
+/**
+ * n / d (d > 0) rounded half away from zero, as an exact fraction. Same as
+ * sign(n) * div(2 * abs(n) + d, 2 * d) in public.agent_rate_pl().
+ */
 function divRoundHalfAway(n: bigint, d: bigint): bigint {
   const q = n / d; // truncates toward zero
   const r = n % d;
@@ -78,15 +104,39 @@ function divRoundHalfAway(n: bigint, d: bigint): bigint {
 }
 
 /**
- * round((rate − basisRate) × balanceUsd, 2) in cents, with exact decimal
- * arithmetic: rates are numeric(12, 6) and balances numeric(14, 2) in the
- * database. Matches public.agent_rate_pl() in migration 021 to the cent, so the
- * live figure and the stored daily snapshots always agree.
+ * Rate P/L in whole cents, with exact decimal arithmetic. Rates are
+ * numeric(12, 6) and balances numeric(14, 2) in the database; the inputs are
+ * read at those scales (6 and 2 decimals).
+ *
+ * With r, b the rates in millionths and B the balance in cents (all integers):
+ *
+ *   cents = B × (r − b) ÷ b      as an exact fraction,
+ *
+ * rounded ONCE, to the nearest cent, half away from zero. Nothing is rounded
+ * before that (the pound amount is never rounded for the maths). This is
+ * exactly public.agent_rate_pl() in migration 022, which does the same integer
+ * division with div(), so the live figure and the stored daily snapshots
+ * always agree to the cent.
+ *
+ * basisRate must pass isUsableBasisRate (callers return null otherwise).
  */
 export function rateProfitLossCents(rate: number, basisRate: number, balanceUsd: number): number {
-  const diffMicro = toScaled(rate, 6) - toScaled(basisRate, 6);
-  const product = diffMicro * toScaled(balanceUsd, 2); // units of 1e-8 USD
-  return Number(divRoundHalfAway(product, BigInt(1_000_000)));
+  if (!isUsableBasisRate(basisRate)) {
+    throw new RangeError("rateProfitLossCents: basis rate must be above zero");
+  }
+  const basisMicro = toScaled(basisRate, 6);
+  const diffMicro = toScaled(rate, 6) - basisMicro;
+  const numerator = toScaled(balanceUsd, 2) * diffMicro; // cents × millionths
+  return Number(divRoundHalfAway(numerator, basisMicro));
+}
+
+/**
+ * The pounds an outstanding USD balance stands for at the starting rate
+ * (balance ÷ rate). For display only; the P/L maths never rounds it.
+ */
+export function poundsAtRate(balanceUsd: number, rate: number | null): number | null {
+  if (!isUsableBasisRate(rate)) return null;
+  return balanceUsd / rate;
 }
 
 function ts(iso: string): number {
@@ -101,7 +151,12 @@ export function computeRateProfitLoss(
   lastDepositRate: number | null,
   todayReceiveRate: number | null
 ): number | null {
-  if (todayReceiveRate == null || lastDepositRate == null || !(balanceUsd > 0)) {
+  if (
+    todayReceiveRate == null ||
+    lastDepositRate == null ||
+    !isUsableBasisRate(lastDepositRate) ||
+    !(balanceUsd > 0)
+  ) {
     return null;
   }
   return rateProfitLossCents(todayReceiveRate, lastDepositRate, balanceUsd) / 100;
@@ -147,9 +202,10 @@ export function buildRateProfitLossBreakdown(input: {
     todayRate ? todayRate.rate : null
   );
 
-  if (!lastDeposit) return { status: "no_deposit", total, entries: [] };
-  if (!todayRate) return { status: "no_rate_today", total, entries: [] };
-  if (!(balanceUsd > 0)) return { status: "no_balance", total, entries: [] };
+  const empty = { total, poundsAtBasis: null, entries: [] };
+  if (!lastDeposit || !isUsableBasisRate(lastDeposit.rate)) return { status: "no_deposit", ...empty };
+  if (!todayRate) return { status: "no_rate_today", ...empty };
+  if (!(balanceUsd > 0)) return { status: "no_balance", ...empty };
 
   const start = ts(lastDeposit.createdAt);
   const end = ts(todayRate.createdAt);
@@ -186,5 +242,10 @@ export function buildRateProfitLossBreakdown(input: {
   }
 
   entries.reverse();
-  return { status: "ok", total, entries };
+  return {
+    status: "ok",
+    total,
+    poundsAtBasis: poundsAtRate(balanceUsd, lastDeposit.rate),
+    entries,
+  };
 }

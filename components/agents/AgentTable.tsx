@@ -12,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
-import { CURRENCY_SYMBOL, otherCurrency } from "@/lib/display-currency";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
 import type { Agent } from "./types";
 import styles from "./AgentTable.module.css";
@@ -52,10 +51,8 @@ export function AgentTable({
   onAddAgent,
   onDeleteAgent,
 }: AgentTableProps) {
+  // Balances are stored in USD; the Owes column follows the display switch.
   const money = useMoney();
-  // Balances are stored in USD. The main column follows the display switch;
-  // the second column shows the other currency (blank when there is no rate).
-  const secondaryCurrency = otherCurrency(money.shownCurrency("USD"));
 
   if (agents.length === 0) {
     return (
@@ -74,7 +71,6 @@ export function AgentTable({
             <TableHead>Agent Code</TableHead>
             <TableHead>Company</TableHead>
             <TableHead>Owes</TableHead>
-            <TableHead>In {CURRENCY_SYMBOL[secondaryCurrency]}</TableHead>
             <TableHead>Rate P/L</TableHead>
             <TableHead
               className={styles.sortableHead}
@@ -93,7 +89,6 @@ export function AgentTable({
         <TableBody>
           {agents.map((agent) => {
             const inactive = agent.status === "inactive";
-            const secondary = money.secondary(agent.balance_usd, "USD");
 
             return (
               <TableRow
@@ -112,9 +107,6 @@ export function AgentTable({
                   >
                     {money.format(agent.balance_usd, "USD")}
                   </Badge>
-                </TableCell>
-                <TableCell>
-                  {secondary ?? "—"}
                 </TableCell>
                 <TableCell>
                   <ProfitLossIndicator
@@ -162,8 +154,7 @@ function ProfitLossIndicator({
   value: number | null;
   changeToday: number | null;
 }) {
-  // Rate P/L is computed in USD (formula unchanged); only its display follows
-  // the switch.
+  // Rate P/L is computed in USD; only its display follows the switch.
   const money = useMoney();
   let main;
   if (value == null || Math.abs(value) < 0.005) {

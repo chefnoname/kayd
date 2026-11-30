@@ -20,6 +20,7 @@ import {
   type PlRealised,
   type PlSnapshot,
 } from "./profitLossHistory";
+import { poundsAtRate } from "./profitLoss";
 import type { Agent } from "./types";
 import styles from "./AgentProfitLossHistory.module.css";
 
@@ -55,11 +56,41 @@ function Signed({ value, strong }: { value: number | null; strong?: boolean }) {
   return <span className={`${styles.loss} ${cls}`}>{formatCurrency(value, "USD")}</span>;
 }
 
+/**
+ * The Rate P/L sum with this row's numbers:
+ * £pounds (= $balance ÷ starting rate) × (rate − starting rate).
+ */
+function PoundsFormula({
+  balanceUsd,
+  basisRate,
+  rate,
+}: {
+  balanceUsd: number;
+  basisRate: number | null;
+  rate: number;
+}) {
+  const pounds = poundsAtRate(balanceUsd, basisRate);
+  if (pounds == null || basisRate == null || !(balanceUsd > 0)) return null;
+  return (
+    <div className={styles.eventSub}>
+      {formatCurrency(pounds, "GBP")} (= {formatCurrency(balanceUsd, "USD")} ÷{" "}
+      {formatRate(basisRate)}) × ({formatRate(rate)} − {formatRate(basisRate)})
+    </div>
+  );
+}
+
 function DayRow({ s }: { s: PlSnapshot }) {
   return (
     <TableRow>
       <TableCell className={styles.nowrap}>{formatLongDate(new Date(s.businessDate))}</TableCell>
-      <TableCell className={styles.muted}>Daily position</TableCell>
+      <TableCell className={styles.muted}>
+        Daily position
+        <PoundsFormula
+          balanceUsd={s.balanceUsd}
+          basisRate={s.basisRate}
+          rate={s.receiveRate}
+        />
+      </TableCell>
       <TableCell className={styles.num}>
         {s.basisRate != null ? `${formatRate(s.basisRate)} → ` : ""}
         {formatRate(s.receiveRate)}
@@ -94,6 +125,11 @@ function PaymentRow({ r }: { r: PlRealised }) {
           Agent paid {formatCurrency(r.amountReceivedGbp, "GBP")} ={" "}
           {formatCurrency(r.amountPaidUsd, "USD")}
         </div>
+        <PoundsFormula
+          balanceUsd={r.balanceBeforeUsd}
+          basisRate={r.basisRate}
+          rate={r.paymentRate}
+        />
         {!isZero(r.carriedPl) && (
           <div className={styles.eventSub}>
             <Signed value={r.realisedPl} /> on the amount paid,{" "}
@@ -278,8 +314,9 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
             </Table>
           </div>
           <p className={styles.note}>
-            Daily P/L = outstanding × (that day&apos;s receive rate − rate on the
-            agent&apos;s last deposit). Change is the move since the previous day,
+            Daily P/L = pounds × (that day&apos;s receive rate − rate on the
+            agent&apos;s last deposit), where pounds = outstanding dollars ÷ rate
+            on the last deposit. Change is the move since the previous day,
             including anything locked in by a payment in between. When the agent
             pays, the P/L at the payment rate is locked in and the new deposit
             becomes the starting rate.

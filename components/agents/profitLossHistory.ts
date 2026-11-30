@@ -9,6 +9,12 @@
  *  - agent_pl_realised: one row per agent deposit (the agent paying). The P/L
  *    the agent was at just before paying is locked in at the payment rate.
  *
+ * Every figure uses the Rate P/L formula from profitLoss.ts (migration 022):
+ * pounds (USD balance ÷ starting rate) × (rate − starting rate). For a payment
+ * that is balance_before ÷ basis_rate × (payment_rate − basis_rate) locked in,
+ * of which amount_paid ÷ basis_rate × (payment_rate − basis_rate) is realised
+ * and the rest is carried on the balance still owed.
+ *
  * Pure functions only: no Supabase, no React.
  */
 

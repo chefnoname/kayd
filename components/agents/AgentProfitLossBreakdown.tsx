@@ -194,9 +194,15 @@ export function AgentProfitLossBreakdown({ agent }: AgentProfitLossBreakdownProp
       {data && data.breakdown.status === "ok" && data.lastDeposit && data.todayRate && (
         <>
           <p className={styles.formula}>
-            Outstanding {formatCurrency(agent.balance_usd, "USD")} × (today&apos;s
-            receive rate {formatRate(data.todayRate.rate)} − rate on the last
-            deposit {formatRate(data.lastDeposit.rate)}) ={" "}
+            The {formatCurrency(agent.balance_usd, "USD")} outstanding was taken
+            at the last deposit&apos;s rate, so it stands for{" "}
+            {formatCurrency(data.breakdown.poundsAtBasis ?? 0, "GBP")}. Converted
+            at today&apos;s rate instead:{" "}
+            {formatCurrency(data.breakdown.poundsAtBasis ?? 0, "GBP")} (={" "}
+            {formatCurrency(agent.balance_usd, "USD")} ÷{" "}
+            {formatRate(data.lastDeposit.rate)}) × (today&apos;s receive rate{" "}
+            {formatRate(data.todayRate.rate)} − rate on the last deposit{" "}
+            {formatRate(data.lastDeposit.rate)}) ={" "}
             <Amount value={data.breakdown.total} />. Each change in the receive
             rate since that deposit is listed below, newest first.
           </p>
@@ -218,7 +224,7 @@ export function AgentProfitLossBreakdown({ agent }: AgentProfitLossBreakdownProp
                   <TableHead>Date</TableHead>
                   <TableHead>Receive rate</TableHead>
                   <TableHead>Change</TableHead>
-                  <TableHead>Outstanding</TableHead>
+                  <TableHead>Pounds</TableHead>
                   <TableHead className={styles.right}>Gain / loss</TableHead>
                 </TableRow>
               </TableHeader>
@@ -235,7 +241,7 @@ export function AgentProfitLossBreakdown({ agent }: AgentProfitLossBreakdownProp
                       {formatSignedRate(e.rateChange)}
                     </TableCell>
                     <TableCell className={styles.num}>
-                      {formatCurrency(e.balanceUsd, "USD")}
+                      {formatCurrency(data.breakdown.poundsAtBasis ?? 0, "GBP")}
                     </TableCell>
                     <TableCell className={styles.right}>
                       <Amount value={e.amount} />
