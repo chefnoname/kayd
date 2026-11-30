@@ -10,7 +10,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatCurrency } from "@/lib/utils";
+import { SkeletonTableRows, type SkeletonColumn } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./ActivityFeed.module.css";
+
+const SKELETON_COLUMNS: SkeletonColumn[] = [
+  { width: "7rem", className: styles.name },
+  { width: "2.75rem", className: styles.time },
+  { numeric: true, width: "5rem", className: styles.num },
+  { numeric: true, width: "5rem", className: styles.num },
+  { width: "4rem", className: styles.time },
+];
 
 export interface ActivityRow {
   id: string;
@@ -55,12 +65,12 @@ export function ActivityFeed({ rows, loading }: ActivityFeedProps) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {loading && (
-            <TableRow>
-              <TableCell colSpan={5} className={styles.muted}>
-                Loading…
-              </TableCell>
-            </TableRow>
+          {loading && rows.length === 0 && (
+            <SkeletonTableRows
+              rows={4}
+              label="Loading today's activity"
+              columns={SKELETON_COLUMNS}
+            />
           )}
           {!loading && rows.length === 0 && (
             <TableRow>
@@ -70,7 +80,7 @@ export function ActivityFeed({ rows, loading }: ActivityFeedProps) {
             </TableRow>
           )}
           {rows.map((r) => (
-            <TableRow key={r.id}>
+            <TableRow key={r.id} className={motion.fade}>
               <TableCell className={styles.name}>{r.agent_name}</TableCell>
               <TableCell className={styles.time}>
                 {formatTime(r.created_at)}

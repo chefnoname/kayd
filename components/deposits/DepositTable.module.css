@@ -24,7 +24,9 @@
   color: var(--kayd-night-shadow);
   border-radius: var(--kayd-radius-md);
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition:
+    background var(--kayd-duration-fast) var(--kayd-ease-standard),
+    color var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
 .tab:hover {
@@ -50,7 +52,7 @@
 
 .clickableRow {
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: background var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
 .clickableRow:hover {

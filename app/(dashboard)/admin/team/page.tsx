@@ -120,10 +120,8 @@ export default function TeamPage() {
         </Alert>
       )}
 
-      {loading ? (
-        <p>Loading…</p>
-      ) : (
-        <UserManagementTable
+      <UserManagementTable
+          loading={loading && users.length === 0}
           users={users}
           currentUserId={currentUserId}
           canManageAdmins={false}
@@ -131,7 +129,6 @@ export default function TeamPage() {
           onDeactivate={handleDeactivate}
           onResetPassword={handleResetPassword}
         />
-      )}
 
       <KaydAccessList />
 

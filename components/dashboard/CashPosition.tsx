@@ -2,8 +2,10 @@
 
 import { formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
+import { LoadingStatus, Skeleton, SkeletonText } from "@/components/shared/Skeleton";
 import { EditableStatCard } from "./EditableStatCard";
 import styles from "./CashPosition.module.css";
+import statStyles from "./EditableStatCard.module.css";
 
 interface CashPositionProps {
   cashInSafeGBP: number;
@@ -92,6 +94,41 @@ export function CashPosition({
               }`}
         </span>
       </div>
+    </section>
+  );
+}
+
+/** The cash-position band while today's figures load: same cells, same labels. */
+export function CashPositionSkeleton() {
+  const cells = ["Opening balance", "Collected today", "Agents owe"];
+  return (
+    <section className={styles.band} aria-label="Today's cash position" aria-busy>
+      <LoadingStatus label="Loading today's cash position" />
+      <div className={styles.lead}>
+        <div className={statStyles.hero}>
+          <div className={statStyles.heroTop}>
+            <span className={statStyles.heroLabel}>Cash in safe</span>
+            <Skeleton tone="inverse" radius="md" width="4.25rem" height="1.625rem" />
+          </div>
+          <span className={statStyles.heroValue}>
+            <SkeletonText tone="inverse" width="11rem" />
+          </span>
+          <span className={statStyles.heroNote}>
+            <SkeletonText tone="inverse" width="80%" />
+          </span>
+        </div>
+      </div>
+      {cells.map((label) => (
+        <div key={label} className={styles.cell}>
+          <span className={styles.label}>{label}</span>
+          <span className={styles.value}>
+            <SkeletonText width="7.5rem" />
+          </span>
+          <span className={styles.note}>
+            <SkeletonText width="70%" />
+          </span>
+        </div>
+      ))}
     </section>
   );
 }

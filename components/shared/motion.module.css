@@ -1,0 +1,33 @@
+/* Shared entrance motion. Apply to a container when it mounts: on route
+   change (see app/(dashboard)/template.tsx) and when loaded content replaces
+   its skeleton. `backwards` fill means the element is fully static once the
+   animation ends (no lingering transform or stacking context). */
+
+.enter {
+  animation: enter var(--kayd-duration-slow) var(--kayd-ease-out) backwards;
+}
+
+/* Opacity only: for things that must not move (table bodies, values). */
+.fade {
+  animation: fade var(--kayd-duration-base) var(--kayd-ease-out) backwards;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--kayd-enter-distance));
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .fade {
+    animation: none;
+  }
+}

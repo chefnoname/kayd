@@ -169,10 +169,8 @@ export default function AdminPage() {
         </Alert>
       )}
 
-      {loading ? (
-        <p>Loading…</p>
-      ) : (
-        <UserManagementTable
+      <UserManagementTable
+          loading={loading && users.length === 0}
           users={users}
           currentUserId={currentUserId}
           canManageAdmins={true}
@@ -180,7 +178,6 @@ export default function AdminPage() {
           onDeactivate={handleDeactivate}
           onResetPassword={handleResetPassword}
         />
-      )}
 
       <div className={styles.settingsCard}>
         <h3 className={styles.settingsTitle}>Session Timeout</h3>

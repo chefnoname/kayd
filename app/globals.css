@@ -96,3 +96,75 @@
     min-width: 0;
   }
 }
+
+/* ── Overlay motion ──────────────────────────────────────────
+ * One enter/exit timing for every Radix dialog, sheet (drawer) and dropdown
+ * menu, using the motion tokens from styles/theme.css. The shadcn primitives
+ * in components/ui are left untouched; these rules only set their timing and
+ * give dialogs (which had no entrance) a short fade and settle. `scale` is a
+ * separate property from `transform`, so the dialogs' centring transform is
+ * not disturbed. Radix waits for the exit animation before unmounting.
+ */
+@keyframes kayd-dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+@keyframes kayd-dialog-out {
+  to {
+    opacity: 0;
+    scale: 0.98;
+  }
+}
+
+/* Dialog overlays (the dimmed backdrop) */
+[data-state][class*="bg-black/60"] {
+  animation-duration: var(--kayd-duration-base);
+  animation-timing-function: var(--kayd-ease-out);
+}
+
+[data-state="closed"][class*="bg-black/60"] {
+  animation-duration: var(--kayd-duration-fast);
+  animation-timing-function: var(--kayd-ease-in);
+}
+
+/* Centred dialogs */
+[role="dialog"][data-state="open"]:not([class*="slide-in-from"]) {
+  animation: kayd-dialog-in var(--kayd-duration-base) var(--kayd-ease-out);
+}
+
+[role="dialog"][data-state="closed"]:not([class*="slide-out-to"]) {
+  animation: kayd-dialog-out var(--kayd-duration-fast) var(--kayd-ease-in);
+}
+
+/* Side drawers (sheets): travel a little longer, leave quicker */
+[role="dialog"][data-state="open"][class*="slide-in-from"] {
+  animation-duration: var(--kayd-duration-slow);
+  animation-timing-function: var(--kayd-ease-out);
+}
+
+[role="dialog"][data-state="closed"][class*="slide-out-to"] {
+  animation-duration: var(--kayd-duration-fast);
+  animation-timing-function: var(--kayd-ease-in);
+}
+
+/* Dropdown menus */
+[role="menu"][data-state="open"] {
+  animation-duration: var(--kayd-duration-fast);
+  animation-timing-function: var(--kayd-ease-out);
+}
+
+[role="menu"][data-state="closed"] {
+  animation-duration: var(--kayd-duration-fast);
+  animation-timing-function: var(--kayd-ease-in);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-state][class*="bg-black/60"],
+  [role="dialog"][data-state],
+  [role="menu"][data-state] {
+    animation: none !important;
+  }
+}

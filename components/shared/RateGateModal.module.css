@@ -3,7 +3,7 @@
   inset: 0;
   z-index: 100;
   background: var(--kayd-overlay);
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn var(--kayd-duration-base) var(--kayd-ease-out);
 }
 
 .content {
@@ -18,7 +18,7 @@
   border-radius: var(--kayd-radius-xl);
   padding: 2rem;
   box-shadow: var(--kayd-shadow-modal);
-  animation: slideUp 0.25s ease;
+  animation: slideUp var(--kayd-duration-slow) var(--kayd-ease-out);
 }
 
 .header {
@@ -67,7 +67,7 @@
   background: var(--kayd-surface-sunken);
   color: var(--kayd-night-shadow);
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--kayd-duration-fast) var(--kayd-ease-standard);
 }
 
 .input:focus {

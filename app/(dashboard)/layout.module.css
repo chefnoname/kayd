@@ -19,6 +19,24 @@
   min-width: 0;
 }
 
+/* Figures in every table keep a fixed width per digit, so columns do not
+   shift when amounts change (e.g. switching between pounds and dollars). */
+.main :global(table) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Press feedback: buttons give slightly under the pointer. `scale` is its own
+   property, so it never fights a component's transform. */
+.shell :global(button:not(:disabled):active) {
+  scale: 0.98;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell :global(button:not(:disabled):active) {
+    scale: none;
+  }
+}
+
 @media (max-width: 768px) {
   /* Phone: top bar, then the navigation strip, then the page */
   .shell {

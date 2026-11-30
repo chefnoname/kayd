@@ -15,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/components/ui/toast";
+import { LoadingStatus } from "@/components/shared/Skeleton";
+import { ProfileFormSkeleton } from "./PageSkeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./profile.module.css";
 
 export default function ProfilePage() {
@@ -96,9 +99,12 @@ export default function ProfilePage() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <p className={styles.loading}>Loading…</p>
+            <div aria-busy>
+              <LoadingStatus label="Loading your details" />
+              <ProfileFormSkeleton />
+            </div>
           ) : (
-            <form onSubmit={onSubmit} className={styles.form}>
+            <form onSubmit={onSubmit} className={`${styles.form} ${motion.fade}`}>
               <div className={styles.field}>
                 <Label htmlFor="profile-name">Full name</Label>
                 <Input

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -19,6 +19,7 @@ import {
 import { useAtomValue } from "jotai";
 import { createClient } from "@/lib/supabase";
 import { attentionAtom } from "@/lib/atoms";
+import { Skeleton, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./Sidebar.module.css";
 
 type NavItem = {
@@ -45,6 +46,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const attention = useAtomValue(attentionAtom);
   const [role, setRole] = useState<string>("staff");
+  // Presentation only: holds a placeholder where role-only links go.
+  const [roleChecked, setRoleChecked] = useState(false);
 
   // Fetch role once on mount.
   useEffect(() => {
@@ -55,7 +58,10 @@ export function Sidebar() {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (!user || cancelled) return;
+      if (!user || cancelled) {
+        if (!cancelled) setRoleChecked(true);
+        return;
+      }
 
       const { data } = await supabase
         .from("staff_users")
@@ -64,6 +70,7 @@ export function Sidebar() {
         .maybeSingle();
 
       if (!cancelled && data) setRole(data.role);
+      if (!cancelled) setRoleChecked(true);
     })();
 
     return () => {
@@ -124,15 +131,30 @@ export function Sidebar() {
         />
       </Link>
       <nav className={styles.nav} ref={navRef} aria-label="Main">
-        {visibleNav.map(({ href, label, icon: Icon }) => {
+        {visibleNav.map(({ href, label, icon: Icon, roles }, i) => {
           const active =
             pathname === href || pathname.startsWith(href + "/");
           const badge = badges[href];
+          const placeholderHere =
+            !roleChecked && href === "/dashboard/profile" && i > 0;
           return (
+            <Fragment key={href}>
+            {placeholderHere && (
+              <span
+                className={`${styles.link} ${styles.placeholder}`}
+                aria-hidden
+              >
+                <Skeleton width={18} height={18} radius="sm" />
+                <span className={styles.label}>
+                  <SkeletonText inline width="4.5rem" />
+                </span>
+              </span>
+            )}
             <Link
-              key={href}
               href={href}
-              className={`${styles.link} ${active ? styles.active : ""}`}
+              className={`${styles.link} ${active ? styles.active : ""} ${
+                roles ? styles.revealed : ""
+              }`}
               aria-current={active ? "page" : undefined}
             >
               <Icon size={18} aria-hidden className={styles.icon} />
@@ -147,6 +169,7 @@ export function Sidebar() {
                 </span>
               )}
             </Link>
+            </Fragment>
           );
         })}
       </nav>

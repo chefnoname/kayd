@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { StaffUser, UserRole } from "./types";
+import { SkeletonTableRows } from "@/components/shared/Skeleton";
 import styles from "./admin.module.css";
 
 interface UserManagementTableProps {
@@ -20,6 +21,8 @@ interface UserManagementTableProps {
   onChangeRole: (user: StaffUser, newRole: UserRole) => void;
   onDeactivate: (user: StaffUser) => void;
   onResetPassword: (user: StaffUser) => void;
+  /** First load still running: placeholder rows instead of "no users". */
+  loading?: boolean;
 }
 
 function formatDate(iso: string | null): string {
@@ -46,6 +49,7 @@ export function UserManagementTable({
   onChangeRole,
   onDeactivate,
   onResetPassword,
+  loading,
 }: UserManagementTableProps) {
   return (
     <div className={styles.tableCard}>
@@ -60,7 +64,19 @@ export function UserManagementTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {users.length === 0 ? (
+          {loading ? (
+            <SkeletonTableRows
+              rows={4}
+              label="Loading users"
+              columns={[
+                { width: "7rem" },
+                { width: "11rem", className: styles.email },
+                { shape: "pill", width: "3.5rem" },
+                { width: "6rem" },
+                { shape: "button", width: "12rem" },
+              ]}
+            />
+          ) : users.length === 0 ? (
             <TableRow>
               <TableCell colSpan={5} className={styles.empty}>
                 No users found

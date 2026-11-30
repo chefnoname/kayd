@@ -12,6 +12,7 @@ import {
 import { useMoney } from "@/lib/use-money";
 import { DepositStatusBadge } from "./DepositStatusBadge";
 import type { Deposit, DepositFilter } from "./types";
+import { SkeletonTableRows } from "@/components/shared/Skeleton";
 import styles from "./DepositTable.module.css";
 
 interface DepositTableProps {
@@ -20,6 +21,8 @@ interface DepositTableProps {
   onFilterChange: (f: DepositFilter) => void;
   onRelease: (d: Deposit) => void;
   onEdit: (d: Deposit) => void;
+  /** First load still running: placeholder rows instead of "no deposits". */
+  loading?: boolean;
   onRowClick: (d: Deposit) => void;
 }
 
@@ -44,6 +47,7 @@ export function DepositTable({
   onRelease,
   onEdit,
   onRowClick,
+  loading,
 }: DepositTableProps) {
   // Deposits are stored in USD; the columns follow the display switch.
   const money = useMoney();
@@ -82,7 +86,23 @@ export function DepositTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {deposits.length === 0 ? (
+            {loading ? (
+              <SkeletonTableRows
+                rows={6}
+                label="Loading deposits"
+                columns={[
+                  { width: "7rem", className: styles.holder },
+                  { numeric: true, width: "5rem" },
+                  { numeric: true, width: "5rem" },
+                  { width: "6rem" },
+                  { width: "5rem" },
+                  { shape: "pill", width: "4.5rem" },
+                  { width: "5rem" },
+                  { width: "6rem" },
+                  { shape: "button", width: "9rem" },
+                ]}
+              />
+            ) : deposits.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={9} className={styles.empty}>
                   No deposits recorded yet

@@ -15,6 +15,7 @@ import { getOrganisationId } from "@/lib/org";
 import { AddCompanyConfirmDialog } from "./AddCompanyConfirmDialog";
 import { ManageCompaniesModal } from "./ManageCompaniesModal";
 import type { CollectionCompany } from "./types";
+import { LoadingStatus } from "@/components/shared/Skeleton";
 import styles from "./CollectionCompanyList.module.css";
 
 export function CollectionCompanyList() {
@@ -150,7 +151,7 @@ export function CollectionCompanyList() {
         )}
 
         {loading ? (
-          <div className={styles.loading}>Loading…</div>
+          <LoadingStatus label="Loading collection companies" />
         ) : companies.length === 0 ? (
           <div className={styles.empty}>No collection companies added yet.</div>
         ) : null}

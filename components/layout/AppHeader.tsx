@@ -257,7 +257,11 @@ export function AppHeader() {
           <DropdownMenuTrigger asChild>
             <button className={styles.avatarBtn} aria-label="Open user menu">
               <Avatar>
-                <AvatarFallback className={styles.avatarFallback}>
+                <AvatarFallback
+                  className={`${styles.avatarFallback} ${
+                    !name && !email ? styles.avatarPending : ""
+                  }`}
+                >
                   {initials}
                 </AvatarFallback>
               </Avatar>

@@ -1,0 +1,132 @@
+/* Loading placeholders. One shimmer for the whole app: compose these rather
+   than styling a new one per page. */
+
+.block {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 1rem;
+  background: var(--kayd-skeleton);
+  border-radius: var(--kayd-radius-sm);
+}
+
+/* The shine is a transformed overlay, so the shimmer never repaints layout. */
+.block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--kayd-skeleton-shine) 50%,
+    transparent 100%
+  );
+  animation: shimmer var(--kayd-shimmer-duration) ease-in-out infinite;
+}
+
+.inline {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.inverse {
+  background: var(--kayd-skeleton-inverse);
+}
+
+.inverse::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--kayd-skeleton-inverse-shine) 50%,
+    transparent 100%
+  );
+}
+
+.sm {
+  border-radius: var(--kayd-radius-sm);
+}
+
+.md {
+  border-radius: var(--kayd-radius-md);
+}
+
+.lg {
+  border-radius: var(--kayd-radius-lg);
+}
+
+.pill,
+.circle {
+  border-radius: var(--kayd-radius-pill);
+}
+
+/* A line of text: the outer box takes the surrounding font's line height (so
+   the row is exactly as tall as the text that replaces it) and the bar sits
+   in it at roughly cap height. */
+/* Same heights as the shadcn input/textarea (and the phone touch size). */
+.control {
+  height: 2.5rem;
+}
+
+.controlMultiline {
+  height: 5rem;
+}
+
+@media (max-width: 640px) {
+  .control {
+    height: var(--kayd-touch-target);
+  }
+}
+
+.textLine {
+  display: block;
+  max-width: 100%;
+}
+
+.textLineInline {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.textBar {
+  display: inline-block;
+  width: 100%;
+  vertical-align: middle;
+}
+
+.textStack {
+  display: flex;
+  flex-direction: column;
+}
+
+.cellEnd {
+  text-align: right;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  60%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block::after {
+    display: none;
+  }
+}

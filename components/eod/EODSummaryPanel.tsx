@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useMoney } from "@/lib/use-money";
+import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./EODSummaryPanel.module.css";
 
 interface EODSummaryPanelProps {
@@ -70,7 +71,7 @@ function Row({
   negative,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
   strong?: boolean;
   negative?: boolean;
 }) {
@@ -86,5 +87,32 @@ function Row({
         {value}
       </span>
     </div>
+  );
+}
+
+/** The summary card before today's balance has loaded: same rows. */
+export function EODSummaryPanelSkeleton() {
+  const rows = ["Opening balance", "Cash in safe", "Collections today", "Total agent debt"];
+  return (
+    <Card aria-busy>
+      <CardHeader>
+        <CardTitle>End-of-day summary</CardTitle>
+      </CardHeader>
+      <CardContent className={styles.content}>
+        <LoadingStatus label="Loading today's figures" />
+        {rows.map((label) => (
+          <Row key={label} label={label} value={<SkeletonText inline width="6rem" />} />
+        ))}
+        <div className={styles.divider} />
+        <Row
+          label="Expected closing"
+          value={<SkeletonText inline width="7rem" />}
+          strong
+        />
+        <p className={styles.formula}>
+          <SkeletonText width="65%" />
+        </p>
+      </CardContent>
+    </Card>
   );
 }

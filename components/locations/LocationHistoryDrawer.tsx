@@ -21,6 +21,8 @@ import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { useMoney } from "@/lib/use-money";
 import type { CollectionPickup, RegionalOffice } from "./types";
+import { SkeletonTableRows } from "@/components/shared/Skeleton";
+import motion from "@/components/shared/motion.module.css";
 import styles from "./LocationHistoryDrawer.module.css";
 
 interface LocationHistoryDrawerProps {
@@ -44,6 +46,8 @@ export function LocationHistoryDrawer({
 }: LocationHistoryDrawerProps) {
   const [rows, setRows] = useState<CollectionPickup[]>([]);
   const [loading, setLoading] = useState(false);
+  // Presentation only: which office the rows on screen belong to.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const money = useMoney();
 
@@ -60,6 +64,7 @@ export function LocationHistoryDrawer({
         if (!cancelled) {
           setRows([]);
           setLoading(false);
+          setLoadedFor(office.id);
         }
         return;
       }
@@ -109,12 +114,16 @@ export function LocationHistoryDrawer({
         );
       }
       setLoading(false);
+      setLoadedFor(office.id);
     })();
 
     return () => {
       cancelled = true;
     };
   }, [open, office]);
+
+  const showPlaceholders =
+    loading || (!!office && loadedFor !== office.id && !error);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -131,40 +140,50 @@ export function LocationHistoryDrawer({
         )}
 
         <div className={styles.tableWrap}>
-          {loading ? (
-            <p className={styles.muted}>Loading…</p>
-          ) : (
-            <Table>
-              <TableHeader>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Date</TableHead>
+                <TableHead className={styles.numericHead}>Amount</TableHead>
+                <TableHead>Collected by</TableHead>
+                <TableHead>Recorded by</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody
+              key={showPlaceholders ? "loading" : loadedFor ?? ""}
+              className={showPlaceholders ? undefined : motion.fade}
+            >
+              {showPlaceholders ? (
+                <SkeletonTableRows
+                  rows={4}
+                  label="Loading collection history"
+                  columns={[
+                    { width: "5.5rem" },
+                    { numeric: true, width: "4.5rem", className: styles.numeric },
+                    { width: "5rem" },
+                    { width: "5rem" },
+                  ]}
+                />
+              ) : rows.length === 0 ? (
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead className={styles.numericHead}>Amount</TableHead>
-                  <TableHead>Collected by</TableHead>
-                  <TableHead>Recorded by</TableHead>
+                  <TableCell colSpan={4} className={styles.empty}>
+                    No collections recorded yet
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className={styles.empty}>
-                      No collections recorded yet
+              ) : (
+                rows.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>{formatDate(r.date)}</TableCell>
+                    <TableCell className={styles.numeric}>
+                      {money.format(r.amount_gbp, "GBP")}
                     </TableCell>
+                    <TableCell>{r.collected_by_name || "—"}</TableCell>
+                    <TableCell>{r.recorded_by || "—"}</TableCell>
                   </TableRow>
-                ) : (
-                  rows.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>{formatDate(r.date)}</TableCell>
-                      <TableCell className={styles.numeric}>
-                        {money.format(r.amount_gbp, "GBP")}
-                      </TableCell>
-                      <TableCell>{r.collected_by_name || "—"}</TableCell>
-                      <TableCell>{r.recorded_by || "—"}</TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          )}
+                ))
+              )}
+            </TableBody>
+          </Table>
         </div>
       </SheetContent>
     </Sheet>

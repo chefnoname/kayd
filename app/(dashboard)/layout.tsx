@@ -1,5 +1,9 @@
 import { AppHeader } from "@/components/layout/AppHeader";
 import { Sidebar } from "@/components/layout/Sidebar";
+import {
+  AppHeaderSkeleton,
+  SidebarSkeleton,
+} from "@/components/layout/AppShellSkeleton";
 import { ToastProvider } from "@/components/ui/toast";
 import { AccessDeniedToast } from "@/components/shared/AccessDeniedToast";
 import { EmailVerificationToast } from "@/components/shared/EmailVerificationToast";
@@ -8,6 +12,7 @@ import { SessionTimeoutProvider } from "@/components/shared/SessionTimeoutProvid
 import { JotaiProvider } from "@/components/shared/JotaiProvider";
 import { AuthBoundary } from "@/components/shared/AuthBoundary";
 import { Suspense } from "react";
+import { RouteSkeleton } from "./RouteSkeleton";
 import styles from "./layout.module.css";
 
 export default function DashboardLayout({
@@ -15,8 +20,22 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Shown while the sign-in and then today's rates are checked, instead of a
+  // blank screen: the shell and the page being opened, as placeholders.
+  const shellSkeleton = (
+    <div className={styles.shell} aria-busy>
+      <SidebarSkeleton />
+      <div className={styles.content}>
+        <AppHeaderSkeleton />
+        <main className={styles.main}>
+          <RouteSkeleton />
+        </main>
+      </div>
+    </div>
+  );
+
   return (
-    <AuthBoundary>
+    <AuthBoundary fallback={shellSkeleton}>
     <ToastProvider>
       <Suspense fallback={null}>
         <AccessDeniedToast />
@@ -24,7 +43,7 @@ export default function DashboardLayout({
       </Suspense>
       <JotaiProvider>
         <SessionTimeoutProvider>
-          <RateGateProvider>
+          <RateGateProvider fallback={shellSkeleton}>
             <div className={styles.shell}>
               <Sidebar />
               <div className={styles.content}>

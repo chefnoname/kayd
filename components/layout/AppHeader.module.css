@@ -92,6 +92,16 @@
   letter-spacing: 0.03em;
 }
 
+.avatarFallback {
+  transition: color var(--kayd-duration-base) var(--kayd-ease-standard);
+}
+
+/* Until the name has loaded the circle stays empty rather than showing a
+   placeholder letter that then changes. */
+.avatarPending {
+  color: transparent;
+}
+
 .logoutItem {
   color: var(--kayd-danger-strong);
 }
@@ -122,6 +132,11 @@
   .user {
     grid-area: user;
     padding: var(--kayd-space-2) var(--kayd-space-4);
+  }
+
+  /* The account button sits on white on phones */
+  .user .avatarPlaceholder {
+    background: var(--kayd-skeleton);
   }
 
   .avatarBtn {

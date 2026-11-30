@@ -19,12 +19,15 @@ export function AuthBoundary({
   children,
   loginPath = "/login",
   homePath = "/dashboard",
+  fallback = null,
 }: {
   children: React.ReactNode;
   /** Where to go when signed out. */
   loginPath?: string;
   /** Where to go when a different user signs in. */
   homePath?: string;
+  /** Shown while the user is being checked (e.g. a skeleton of the app). */
+  fallback?: React.ReactNode;
 }) {
   const [userId, setUserId] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
@@ -85,7 +88,7 @@ export function AuthBoundary({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!userId) return null;
+  if (!userId) return <>{fallback}</>;
 
   // Keyed by user id so no component state can carry across identities.
   return <div key={userId} style={{ display: "contents" }}>{children}</div>;
