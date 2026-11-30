@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -11,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatUSD } from "@/lib/utils";
+import { DepositStatusBadge } from "./DepositStatusBadge";
 import type { Deposit, DepositFilter } from "./types";
 import styles from "./DepositTable.module.css";
 
@@ -68,7 +68,8 @@ export function DepositTable({
           <TableHeader>
             <TableRow>
               <TableHead>Holder name</TableHead>
-              <TableHead className={styles.numericHead}>Amount (USD)</TableHead>
+              <TableHead className={styles.numericHead}>Deposited (USD)</TableHead>
+              <TableHead className={styles.numericHead}>Remaining (USD)</TableHead>
               <TableHead>Date received</TableHead>
               <TableHead>Location</TableHead>
               <TableHead>Status</TableHead>
@@ -80,7 +81,7 @@ export function DepositTable({
           <TableBody>
             {deposits.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className={styles.empty}>
+                <TableCell colSpan={9} className={styles.empty}>
                   No deposits recorded yet
                 </TableCell>
               </TableRow>
@@ -97,14 +98,13 @@ export function DepositTable({
                   <TableCell className={styles.numeric}>
                     {formatUSD(d.amount_usd)}
                   </TableCell>
+                  <TableCell className={`${styles.numeric} ${styles.remaining}`}>
+                    {formatUSD(d.balance_usd)}
+                  </TableCell>
                   <TableCell>{formatDate(d.date_received)}</TableCell>
                   <TableCell>{d.location || "—"}</TableCell>
                   <TableCell>
-                    {d.status === "held" ? (
-                      <Badge className={styles.badgeHeld}>Held</Badge>
-                    ) : (
-                      <Badge className={styles.badgeReleased}>Released</Badge>
-                    )}
+                    <DepositStatusBadge deposit={d} />
                   </TableCell>
                   <TableCell className={styles.notes}>
                     {d.recorded_by || "—"}

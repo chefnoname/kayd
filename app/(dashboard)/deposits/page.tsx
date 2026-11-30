@@ -12,6 +12,7 @@ import { AddDepositModal } from "@/components/deposits/AddDepositModal";
 import { EditDepositModal } from "@/components/deposits/EditDepositModal";
 import { ReleaseDepositModal } from "@/components/deposits/ReleaseDepositModal";
 import { DepositDetailModal } from "@/components/deposits/DepositDetailModal";
+import { totalHeld } from "@/components/deposits/history";
 import type { Deposit, DepositFilter } from "@/components/deposits/types";
 import styles from "./deposits.module.css";
 
@@ -39,7 +40,7 @@ export default function DepositsPage() {
     const { data, error: fetchError } = await supabase
       .from("individual_deposits")
       .select(
-        "id, holder_name, amount_usd, date_received, location, notes, status, released_at, released_to, created_at, created_by"
+        "id, holder_name, amount_usd, balance_usd, date_received, location, notes, status, released_at, released_to, created_at, created_by, movements:individual_deposit_movements(count)"
       )
       .eq("organisation_id", orgId)
       .order("date_received", { ascending: false })
@@ -72,6 +73,8 @@ export default function DepositsPage() {
           id: d.id,
           holder_name: d.holder_name,
           amount_usd: Number(d.amount_usd),
+          balance_usd: Number(d.balance_usd),
+          has_movements: Number(d.movements?.[0]?.count ?? 0) > 0,
           date_received: d.date_received,
           location: d.location,
           notes: d.notes,
@@ -93,7 +96,7 @@ export default function DepositsPage() {
   const { totalHeldUSD, activeCount } = useMemo(() => {
     const held = deposits.filter((d) => d.status === "held");
     return {
-      totalHeldUSD: held.reduce((s, d) => s + d.amount_usd, 0),
+      totalHeldUSD: totalHeld(held),
       activeCount: held.length,
     };
   }, [deposits]);

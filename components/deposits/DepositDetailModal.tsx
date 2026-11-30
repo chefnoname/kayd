@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -7,10 +8,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase";
 import { formatUSD } from "@/lib/utils";
-import type { Deposit } from "./types";
+import { buildDepositHistory, type HistoryEntry } from "./history";
+import { DepositStatusBadge } from "./DepositStatusBadge";
+import type { Deposit, DepositMovement } from "./types";
 import styles from "./DepositDetailModal.module.css";
 
 interface DepositDetailModalProps {
@@ -39,6 +42,71 @@ function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** Plain dates (YYYY-MM-DD) have no time worth showing. */
+function formatEntryDate(value: string): string {
+  return value.length <= 10 ? formatDate(value) : formatDateTime(value);
+}
+
+function entryTitle(e: HistoryEntry): string {
+  switch (e.kind) {
+    case "deposit":
+      return "Deposited";
+    case "release":
+      return e.releasedTo ? `Released to ${e.releasedTo}` : "Released";
+    default:
+      return e.change < 0 ? "Amount reduced" : "Amount increased";
+  }
+}
+
+function signedUSD(n: number): string {
+  if (n === 0) return formatUSD(0);
+  return `${n > 0 ? "+" : "−"}${formatUSD(Math.abs(n))}`;
+}
+
+type HistoryState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; movements: DepositMovement[] };
+
+async function loadMovements(depositId: string): Promise<DepositMovement[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("individual_deposit_movements")
+    .select(
+      "id, kind, amount_usd, released_to, note, occurred_at, created_at, created_by, backfilled"
+    )
+    .eq("deposit_id", depositId)
+    .order("occurred_at", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+
+  const ids = [
+    ...new Set((data ?? []).map((m: any) => m.created_by).filter(Boolean)),
+  ] as string[];
+  const names: Record<string, string> = {};
+  if (ids.length > 0) {
+    const { data: staff } = await supabase
+      .from("staff_users")
+      .select("id, name")
+      .in("id", ids);
+    for (const s of staff ?? []) {
+      if (s.name) names[s.id] = s.name;
+    }
+  }
+
+  return (data ?? []).map((m: any) => ({
+    id: m.id,
+    kind: m.kind,
+    amount_usd: Number(m.amount_usd),
+    released_to: m.released_to,
+    note: m.note,
+    occurred_at: m.occurred_at,
+    created_at: m.created_at,
+    created_by_name: m.created_by ? (names[m.created_by] ?? null) : null,
+    backfilled: Boolean(m.backfilled),
+  }));
+}
+
 export function DepositDetailModal({
   deposit,
   open,
@@ -46,9 +114,36 @@ export function DepositDetailModal({
   onEdit,
   onRelease,
 }: DepositDetailModalProps) {
+  const [history, setHistory] = useState<HistoryState>({ status: "loading" });
+
+  useEffect(() => {
+    if (!open || !deposit) return;
+    let cancelled = false;
+    setHistory({ status: "loading" });
+    loadMovements(deposit.id)
+      .then((movements) => {
+        if (!cancelled) setHistory({ status: "ready", movements });
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setHistory({
+            status: "error",
+            message: err instanceof Error ? err.message : "Could not load history.",
+          });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, deposit]);
+
   if (!deposit) return null;
 
   const isHeld = deposit.status === "held";
+  const trail =
+    history.status === "ready"
+      ? buildDepositHistory(deposit, history.movements)
+      : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -63,14 +158,18 @@ export function DepositDetailModal({
         </DialogHeader>
 
         <div className={styles.body}>
-          {/* Amount + Status hero */}
-          <div className={styles.hero}>
-            <div className={styles.amount}>{formatUSD(deposit.amount_usd)}</div>
-            {isHeld ? (
-              <Badge className={styles.badgeHeld}>Held</Badge>
-            ) : (
-              <Badge className={styles.badgeReleased}>Released</Badge>
-            )}
+          {/* Remaining balance + status hero */}
+          <div className={styles.heroBlock}>
+            <span className={styles.label}>Remaining balance</span>
+            <div className={styles.hero}>
+              <div className={styles.amount}>
+                {formatUSD(deposit.balance_usd)}
+              </div>
+              <DepositStatusBadge deposit={deposit} />
+            </div>
+            <span className={styles.heroSub}>
+              of {formatUSD(deposit.amount_usd)} deposited
+            </span>
           </div>
 
           {/* Info grid */}
@@ -95,15 +194,9 @@ export function DepositDetailModal({
                 {formatDateTime(deposit.created_at)}
               </span>
             </div>
-            {deposit.released_to && (
-              <div className={styles.field}>
-                <span className={styles.label}>Released to</span>
-                <span className={styles.value}>{deposit.released_to}</span>
-              </div>
-            )}
             {deposit.released_at && (
               <div className={styles.field}>
-                <span className={styles.label}>Released at</span>
+                <span className={styles.label}>Fully released</span>
                 <span className={styles.value}>
                   {formatDateTime(deposit.released_at)}
                 </span>
@@ -119,6 +212,53 @@ export function DepositDetailModal({
             </div>
           )}
 
+          {/* History */}
+          <div className={styles.historyBlock}>
+            <span className={styles.label}>History</span>
+            {history.status === "loading" && (
+              <p className={styles.historyMessage}>Loading history…</p>
+            )}
+            {history.status === "error" && (
+              <p className={styles.historyError}>
+                Could not load history: {history.message}
+              </p>
+            )}
+            {trail && (
+              <ol className={styles.history}>
+                {trail.entries.map((e) => (
+                  <li key={e.id} className={styles.entry}>
+                    <div className={styles.entryMain}>
+                      <span className={styles.entryTitle}>{entryTitle(e)}</span>
+                      <span
+                        className={`${styles.entryChange} ${
+                          e.change < 0 ? styles.out : styles.in
+                        }`}
+                      >
+                        {signedUSD(e.change)}
+                      </span>
+                    </div>
+                    <div className={styles.entryMeta}>
+                      <span>
+                        {formatEntryDate(e.date)}
+                        {e.by ? ` · by ${e.by}` : ""}
+                      </span>
+                      <span className={styles.entryBalance}>
+                        Balance {formatUSD(e.balance)}
+                      </span>
+                    </div>
+                    {e.note && <p className={styles.entryNote}>{e.note}</p>}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {trail && !trail.matchesStoredBalance && (
+              <p className={styles.historyError}>
+                The history adds up to {formatUSD(trail.closingBalance)}, but
+                the stored balance is {formatUSD(deposit.balance_usd)}.
+              </p>
+            )}
+          </div>
+
           {/* Actions */}
           {isHeld && (
             <div className={styles.actions}>
@@ -129,7 +269,7 @@ export function DepositDetailModal({
                 }}
                 className={styles.releaseBtn}
               >
-                Release deposit
+                Release
               </Button>
               <Button
                 variant="outline"

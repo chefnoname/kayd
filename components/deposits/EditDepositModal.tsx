@@ -52,6 +52,9 @@ export function EditDepositModal({
   }, [deposit]);
 
   const locked = deposit?.status === "released";
+  // Once money has left the deposit, the original amount is part of its
+  // history and cannot be rewritten (the database enforces this too).
+  const amountLocked = locked || deposit?.has_movements === true;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,7 +81,7 @@ export function EditDepositModal({
       .from("individual_deposits")
       .update({
         holder_name: trimmedHolder,
-        amount_usd: amt,
+        ...(amountLocked ? {} : { amount_usd: amt }),
         date_received: dateReceived,
         location: location.trim() || null,
         notes: notes.trim() || null,
@@ -122,7 +125,9 @@ export function EditDepositModal({
 
           <div className={styles.row}>
             <div className={styles.field}>
-              <Label htmlFor="edit-deposit-amount">Amount (USD)</Label>
+              <Label htmlFor="edit-deposit-amount">
+                Amount deposited (USD)
+              </Label>
               <Input
                 id="edit-deposit-amount"
                 type="number"
@@ -134,8 +139,18 @@ export function EditDepositModal({
                 onFocus={() => { if (amount === "0") setAmount(""); }}
                 onBlur={() => { if (amount === "") setAmount("0"); }}
                 required
-                disabled={locked}
+                disabled={amountLocked}
               />
+              {amountLocked && !locked ? (
+                <span className={styles.hint}>
+                  Locked: money has already been released. Use Release to
+                  hand back more.
+                </span>
+              ) : !locked ? (
+                <span className={styles.hint}>
+                  Only to correct a mistake. To hand money back, use Release.
+                </span>
+              ) : null}
             </div>
             <div className={styles.field}>
               <Label htmlFor="edit-deposit-date">Date received</Label>

@@ -1,0 +1,24 @@
+.held,
+.partial,
+.released {
+  white-space: nowrap; /* pill text never wraps or overflows */
+  flex-shrink: 0;
+}
+
+.held {
+  background: var(--kayd-info-bg);
+  color: var(--kayd-info);
+  border-color: var(--kayd-info-border);
+}
+
+.partial {
+  background: var(--kayd-warning-bg-subtle);
+  color: var(--kayd-warning);
+  border-color: var(--kayd-warning-border);
+}
+
+.released {
+  background: var(--kayd-success-bg);
+  color: var(--kayd-success);
+  border-color: var(--kayd-success-border);
+}

@@ -51,6 +51,7 @@ export const ACTIVITY_TYPES: { value: ActivityType; label: string }[] = [
 const MONEY_TABLES = [
   "agent_deposits",
   "individual_deposits",
+  "individual_deposit_movements",
   "collection_pickups",
   "cit_collections",
 ];
@@ -118,6 +119,7 @@ function signed(diff: number, currency: "GBP" | "USD"): string {
 const AMOUNT_FIELD: Record<string, [string, "GBP" | "USD"]> = {
   agent_deposits: ["amount_received_gbp", "GBP"],
   individual_deposits: ["amount_usd", "USD"],
+  individual_deposit_movements: ["amount_usd", "USD"],
   collection_pickups: ["amount_gbp", "GBP"],
   cit_collections: ["amount_usd", "USD"],
 };
@@ -125,6 +127,7 @@ const AMOUNT_FIELD: Record<string, [string, "GBP" | "USD"]> = {
 const NOUN: Record<string, string> = {
   agent_deposits: "Agent deposit",
   individual_deposits: "Individual deposit",
+  individual_deposit_movements: "Individual deposit release",
   collection_pickups: "Collection",
   cit_collections: "Cash-in-transit collection",
   agents: "Agent",
@@ -184,6 +187,22 @@ export function describeEvent(
     const noun = NOUN[table];
     const subject = subjectFor(table, cur, names);
 
+    // A release (full or partial) from an individual deposit: money out.
+    if (table === "individual_deposit_movements" && row.action === "insert") {
+      const isRelease = newD.kind === "release";
+      return {
+        label: isRelease ? "Withdrawal" : "Edited",
+        detail: isRelease
+          ? join(
+              "Individual deposit released",
+              newD.released_to ? `to ${str(newD.released_to)}` : ""
+            )
+          : "Individual deposit amount adjusted",
+        amount: showAmounts ? formatMoney(newD[field], currency) : null,
+        tone: isRelease ? "money" : "edit",
+      };
+    }
+
     if (row.action === "insert") {
       return {
         label: "Deposit",
@@ -206,6 +225,20 @@ export function describeEvent(
       oldD.status !== "released" &&
       newD.status === "released"
     ) {
+      // Since migration 020 the money moved is logged on the release row in
+      // individual_deposit_movements; this status change only marks the
+      // balance reaching zero, so it carries no amount (no double count).
+      if ("balance_usd" in newD) {
+        return {
+          label: "Fully released",
+          detail: join(
+            "Individual deposit fully released",
+            newD.released_to ? `(last release to ${str(newD.released_to)})` : subject
+          ),
+          amount: null,
+          tone: "neutral",
+        };
+      }
       return {
         label: "Withdrawal",
         detail: join(

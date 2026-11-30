@@ -69,6 +69,34 @@ describe("describeEvent hides money unless amounts are shown", () => {
     expect(describeEvent(release, true).amount).toBe("$800.00");
   });
 
+  test("a release row from the movements table is a withdrawal", () => {
+    const release = row({
+      entity_type: "individual_deposit_movements",
+      action: "insert",
+      new_data: { kind: "release", amount_usd: 5000, released_to: "Abdi Yusuf" },
+    });
+    const e = describeEvent(release, false);
+    expect(e.label).toBe("Withdrawal");
+    expect(e.detail).toBe("Individual deposit released to Abdi Yusuf");
+    expect(e.amount).toBeNull();
+    expect(describeEvent(release, true).amount).toBe("$5,000.00");
+    expect(filterForType("money").entityTypes).toContain(
+      "individual_deposit_movements"
+    );
+  });
+
+  test("since 020 the final status change carries no amount", () => {
+    const flip = row({
+      entity_type: "individual_deposits",
+      action: "update",
+      old_data: { holder_name: "Amina", amount_usd: 800, balance_usd: 0, status: "held" },
+      new_data: { holder_name: "Amina", amount_usd: 800, balance_usd: 0, status: "released", released_to: "Amina Said" },
+    });
+    const e = describeEvent(flip, true);
+    expect(e.label).toBe("Fully released");
+    expect(e.amount).toBeNull();
+  });
+
   test("closing the day hides the discrepancy unless shown", () => {
     const close = row({
       entity_type: "daily_balances",
