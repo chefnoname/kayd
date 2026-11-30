@@ -180,7 +180,7 @@ export function AgentProfitLossBreakdown({ agent }: AgentProfitLossBreakdownProp
   return (
     <div className={styles.section}>
       <div className={styles.titleRow}>
-        <div className={styles.sectionTitle}>Rate profit / loss</div>
+        <div className={styles.sectionTitle}>Today&apos;s figure since the last deposit</div>
         {data && <Amount value={data.breakdown.total} />}
       </div>
 

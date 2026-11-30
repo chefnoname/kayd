@@ -9,6 +9,9 @@
  * It is only shown when there is a receive rate for today, the agent has at
  * least one deposit, and the agent owes more than zero.
  *
+ * The same formula is stored each day in agent_pl_snapshots (migration 021,
+ * public.agent_rate_pl()); see profitLossHistory.ts for the stored history.
+ *
  * The breakdown splits that same figure into one entry per receive-rate change
  * since the most recent deposit. Each entry is (new rate − previous rate) ×
  * outstanding balance. The rate changes chain from the deposit rate to today's
@@ -57,10 +60,33 @@ export interface ProfitLossBreakdown {
   entries: ProfitLossEntry[];
 }
 
-function toCents(rateDiff: number, balanceUsd: number): number {
-  // Same floating-point operations, in the same order, as the headline formula,
-  // so the final cumulative value is identical to computeRateProfitLoss.
-  return Math.round(rateDiff * balanceUsd * 100);
+/**
+ * A decimal read from Postgres numeric(_, decimals) as an exact scaled integer.
+ * toFixed recovers the stored decimal digits from the double.
+ */
+function toScaled(value: number, decimals: number): bigint {
+  return BigInt(value.toFixed(decimals).replace(".", ""));
+}
+
+/** n / d rounded half away from zero, like Postgres round() on numeric. */
+function divRoundHalfAway(n: bigint, d: bigint): bigint {
+  const q = n / d; // truncates toward zero
+  const r = n % d;
+  const absR = r < BigInt(0) ? -r : r;
+  if (absR * BigInt(2) >= d) return n < BigInt(0) ? q - BigInt(1) : q + BigInt(1);
+  return q;
+}
+
+/**
+ * round((rate − basisRate) × balanceUsd, 2) in cents, with exact decimal
+ * arithmetic: rates are numeric(12, 6) and balances numeric(14, 2) in the
+ * database. Matches public.agent_rate_pl() in migration 021 to the cent, so the
+ * live figure and the stored daily snapshots always agree.
+ */
+export function rateProfitLossCents(rate: number, basisRate: number, balanceUsd: number): number {
+  const diffMicro = toScaled(rate, 6) - toScaled(basisRate, 6);
+  const product = diffMicro * toScaled(balanceUsd, 2); // units of 1e-8 USD
+  return Number(divRoundHalfAway(product, BigInt(1_000_000)));
 }
 
 function ts(iso: string): number {
@@ -78,7 +104,7 @@ export function computeRateProfitLoss(
   if (todayReceiveRate == null || lastDepositRate == null || !(balanceUsd > 0)) {
     return null;
   }
-  return toCents(todayReceiveRate - lastDepositRate, balanceUsd) / 100;
+  return rateProfitLossCents(todayReceiveRate, lastDepositRate, balanceUsd) / 100;
 }
 
 /**
@@ -145,7 +171,7 @@ export function buildRateProfitLossBreakdown(input: {
     if (point.rate === prevRate) continue;
     // Cumulative rounding: each entry is the change in the running total, so
     // the cents always add up exactly to the headline figure.
-    const cumCents = toCents(point.rate - lastDeposit.rate, balanceUsd);
+    const cumCents = rateProfitLossCents(point.rate, lastDeposit.rate, balanceUsd);
     entries.push({
       date: point.date,
       createdAt: point.createdAt,

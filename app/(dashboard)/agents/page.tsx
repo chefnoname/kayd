@@ -63,6 +63,7 @@ export default function AgentsPage() {
       { data: rateRow },
       { data: rateEntry },
       { data: depositRows },
+      { data: snapshotRows },
     ] = await Promise.all([
       supabase
         .from("agents")
@@ -90,7 +91,19 @@ export default function AgentsPage() {
         .select("agent_id, rate_used, created_at")
         .eq("organisation_id", orgId)
         .order("created_at", { ascending: false }),
+      // Today's stored P/L snapshots (migration 021). If the table is not there
+      // yet the query errors and the day change is simply not shown.
+      supabase
+        .from("agent_pl_snapshots")
+        .select("agent_id, change_pl")
+        .eq("organisation_id", orgId)
+        .eq("business_date", today),
     ]);
+
+    const changeToday: Record<string, number | null> = {};
+    for (const row of snapshotRows ?? []) {
+      changeToday[row.agent_id] = row.change_pl == null ? null : Number(row.change_pl);
+    }
 
     // Rate of each agent's most recent deposit; the Rate P/L is measured from it.
     const lastDepositRate = latestDepositRateByAgent(depositRows ?? []);
@@ -119,6 +132,7 @@ export default function AgentsPage() {
           collection_company_name: r.collection_companies?.name ?? null,
           created_at: r.created_at,
           profit_loss: profitLoss,
+          pl_change_today: changeToday[r.id] ?? null,
         };
       })
     );
