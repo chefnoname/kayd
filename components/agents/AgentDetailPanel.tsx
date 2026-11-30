@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatLongDate } from "@/lib/utils";
 import type { Agent, AgentDepositRow } from "./types";
+import { AgentProfitLossBreakdown } from "./AgentProfitLossBreakdown";
 import styles from "./AgentDetailPanel.module.css";
 
 interface AgentDetailPanelProps {
@@ -108,6 +109,8 @@ export function AgentDetailPanel({
           </div>
         </div>
       </div>
+
+      <AgentProfitLossBreakdown agent={agent} />
 
       <div className={styles.section}>
         <div className={styles.sectionTitle}>Recent agent deposits</div>

@@ -22,6 +22,10 @@ import { EditAgentModal } from "@/components/agents/EditAgentModal";
 import { AgentDetailModal } from "@/components/agents/AgentDetailModal";
 import { CollectionCompanyList } from "@/components/agents/CollectionCompanyList";
 import type { Agent } from "@/components/agents/types";
+import {
+  computeRateProfitLoss,
+  latestDepositRateByAgent,
+} from "@/components/agents/profitLoss";
 import { formatCurrency, toDateString } from "@/lib/utils";
 import styles from "./agents.module.css";
 
@@ -88,30 +92,20 @@ export default function AgentsPage() {
         .order("created_at", { ascending: false }),
     ]);
 
-    // Build a map of each agent's most recent deposit rate
-    const lastDepositRate: Record<string, number> = {};
-    for (const d of depositRows ?? []) {
-      if (!lastDepositRate[d.agent_id]) {
-        lastDepositRate[d.agent_id] = Number(d.rate_used);
-      }
-    }
+    // Rate of each agent's most recent deposit; the Rate P/L is measured from it.
+    const lastDepositRate = latestDepositRateByAgent(depositRows ?? []);
 
     const todayReceiveRate = rateEntry ? Number(rateEntry.receive_rate) : null;
 
     setAgents(
       (agentRows ?? []).map((r: any) => {
         const balance = Number(r.balance_usd);
-        const depositRate = lastDepositRate[r.id] ?? null;
-        let profitLoss: number | null = null;
-
-        if (
-          todayReceiveRate != null &&
-          depositRate != null &&
-          balance > 0
-        ) {
-          profitLoss =
-            Math.round((todayReceiveRate - depositRate) * balance * 100) / 100;
-        }
+        // Same function the detail panel's breakdown uses, so they always agree.
+        const profitLoss = computeRateProfitLoss(
+          balance,
+          lastDepositRate[r.id] ?? null,
+          todayReceiveRate
+        );
 
         return {
           id: r.id,
