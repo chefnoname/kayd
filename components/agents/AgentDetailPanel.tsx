@@ -12,10 +12,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { HelpCircle } from "lucide-react";
 import { formatCurrency, formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import type { Agent, AgentDepositRow } from "./types";
 import { AgentProfitLossHistory } from "./AgentProfitLossHistory";
+import { importNoteOf } from "./importQuestions";
 import { SkeletonTableRows } from "@/components/shared/Skeleton";
 import styles from "./AgentDetailPanel.module.css";
 
@@ -114,16 +116,31 @@ export function AgentDetailPanel({
     };
   }, [agent.id]);
 
+  const importNote = importNoteOf(agent);
+
   return (
     <div className={styles.panel}>
+      {importNote && (
+        <div className={styles.importNote} role="note">
+          <HelpCircle size={16} aria-hidden className={styles.importNoteIcon} />
+          <div>
+            <div className={styles.importNoteTitle}>Question about this agent</div>
+            <div>{importNote}</div>
+          </div>
+        </div>
+      )}
       <div className={styles.grid}>
         <div>
           <div className={styles.label}>Full name</div>
           <div className={styles.value}>{agent.name}</div>
         </div>
         <div>
+          <div className={styles.label}>Code</div>
+          <div className={styles.value}>{agent.code || "—"}</div>
+        </div>
+        <div>
           <div className={styles.label}>City</div>
-          <div className={styles.value}>{agent.city}</div>
+          <div className={styles.value}>{agent.city || "—"}</div>
         </div>
         <div>
           <div className={styles.label}>Phone</div>

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
+import { agentSaveErrorMessage } from "./agentForm";
 import type { CollectionCompany } from "./types";
 import styles from "./AgentModal.module.css";
 
@@ -30,6 +31,7 @@ export function AddAgentModal({
   onCreated,
 }: AddAgentModalProps) {
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [balance, setBalance] = useState("0");
@@ -55,6 +57,7 @@ export function AddAgentModal({
 
   function reset() {
     setName("");
+    setCode("");
     setCity("");
     setPhone("");
     setBalance("0");
@@ -69,10 +72,10 @@ export function AddAgentModal({
 
     const trimmedName = name.trim();
     const trimmedCity = city.trim();
+    const trimmedCode = code.trim();
     const numericBalance = Number(balance);
 
     if (!trimmedName) return setError("Name is required.");
-    if (!trimmedCity) return setError("City is required.");
     if (!Number.isFinite(numericBalance) || numericBalance < 0) {
       return setError("Opening balance must be 0 or greater.");
     }
@@ -87,7 +90,8 @@ export function AddAgentModal({
     const { error: insertError } = await supabase.from("agents").insert({
       organisation_id: orgId,
       name: trimmedName,
-      city: trimmedCity,
+      code: trimmedCode || null,
+      city: trimmedCity || null,
       phone: phone.trim() || null,
       balance_usd: numericBalance,
       status: "active",
@@ -96,7 +100,7 @@ export function AddAgentModal({
     setSaving(false);
 
     if (insertError) {
-      setError(insertError.message);
+      setError(agentSaveErrorMessage(insertError));
       return;
     }
 
@@ -123,7 +127,7 @@ export function AddAgentModal({
 
         <form onSubmit={onSubmit} className={styles.form}>
           <div className={styles.field}>
-            <Label htmlFor="agent-name">Agent Code</Label>
+            <Label htmlFor="agent-name">Agent name</Label>
             <Input
               id="agent-name"
               value={name}
@@ -133,12 +137,22 @@ export function AddAgentModal({
             />
           </div>
           <div className={styles.field}>
-            <Label htmlFor="agent-city">City</Label>
+            <Label htmlFor="agent-code">Agent code (optional)</Label>
+            <Input
+              id="agent-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="e.g. UKGLW"
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
+          </div>
+          <div className={styles.field}>
+            <Label htmlFor="agent-city">City (optional)</Label>
             <Input
               id="agent-city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              required
             />
           </div>
           <div className={styles.field}>

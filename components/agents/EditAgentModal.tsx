@@ -15,6 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
+import { agentSaveErrorMessage } from "./agentForm";
+import { importNoteOf } from "./importQuestions";
 import type { Agent, CollectionCompany } from "./types";
 import styles from "./AgentModal.module.css";
 
@@ -32,10 +34,12 @@ export function EditAgentModal({
   onSaved,
 }: EditAgentModalProps) {
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [balance, setBalance] = useState("0");
   const [active, setActive] = useState(true);
+  const [resolveNote, setResolveNote] = useState(false);
   const [collectionCompanyId, setCollectionCompanyId] = useState("");
   const [companies, setCompanies] = useState<CollectionCompany[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +48,9 @@ export function EditAgentModal({
   useEffect(() => {
     if (!agent) return;
     setName(agent.name);
-    setCity(agent.city);
+    setCode(agent.code ?? "");
+    setCity(agent.city ?? "");
+    setResolveNote(false);
     setPhone(agent.phone ?? "");
     setBalance(String(agent.balance_usd));
     setActive(agent.status === "active");
@@ -67,6 +73,8 @@ export function EditAgentModal({
     })();
   }, [open]);
 
+  const importNote = agent ? importNoteOf(agent) : null;
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!agent) return;
@@ -74,10 +82,10 @@ export function EditAgentModal({
 
     const trimmedName = name.trim();
     const trimmedCity = city.trim();
+    const trimmedCode = code.trim();
     const numericBalance = Number(balance);
 
     if (!trimmedName) return setError("Name is required.");
-    if (!trimmedCity) return setError("City is required.");
     if (!Number.isFinite(numericBalance) || numericBalance < 0) {
       return setError("Balance must be 0 or greater.");
     }
@@ -93,11 +101,13 @@ export function EditAgentModal({
       .from("agents")
       .update({
         name: trimmedName,
-        city: trimmedCity,
+        code: trimmedCode || null,
+        city: trimmedCity || null,
         phone: phone.trim() || null,
         balance_usd: numericBalance,
         status: active ? "active" : "inactive",
         collection_company_id: collectionCompanyId || null,
+        ...(resolveNote ? { import_note: null } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("organisation_id", orgId)
@@ -105,7 +115,7 @@ export function EditAgentModal({
     setSaving(false);
 
     if (updateError) {
-      setError(updateError.message);
+      setError(agentSaveErrorMessage(updateError));
       return;
     }
 
@@ -125,7 +135,7 @@ export function EditAgentModal({
 
         <form onSubmit={onSubmit} className={styles.form}>
           <div className={styles.field}>
-            <Label htmlFor="edit-name">Full Name</Label>
+            <Label htmlFor="edit-name">Agent name</Label>
             <Input
               id="edit-name"
               value={name}
@@ -134,12 +144,22 @@ export function EditAgentModal({
             />
           </div>
           <div className={styles.field}>
-            <Label htmlFor="edit-city">City</Label>
+            <Label htmlFor="edit-code">Agent code (optional)</Label>
+            <Input
+              id="edit-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="e.g. UKGLW"
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
+          </div>
+          <div className={styles.field}>
+            <Label htmlFor="edit-city">City (optional)</Label>
             <Input
               id="edit-city"
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              required
             />
           </div>
           <div className={styles.field}>
@@ -186,6 +206,18 @@ export function EditAgentModal({
               ))}
             </select>
           </div>
+
+          {importNote && (
+            <label className={`${styles.toggle} ${styles.noteToggle}`}>
+              <input
+                type="checkbox"
+                checked={resolveNote}
+                onChange={(e) => setResolveNote(e.target.checked)}
+              />
+              <span>Mark question as resolved</span>
+              <span className={styles.toggleHint}>{importNote}</span>
+            </label>
+          )}
 
           <label className={styles.toggle}>
             <input

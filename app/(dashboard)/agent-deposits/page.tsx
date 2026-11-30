@@ -61,7 +61,7 @@ function AgentDepositPageInner() {
       await Promise.all([
         supabase
           .from("agents")
-          .select("id, name, city, balance_usd, status")
+          .select("id, code, name, city, balance_usd, status")
           .eq("organisation_id", orgId)
           .eq("status", "active")
           .order("name", { ascending: true }),
@@ -85,7 +85,8 @@ function AgentDepositPageInner() {
       (agentRows ?? []).map((r: any) => ({
         id: r.id,
         name: r.name,
-        city: r.city,
+        code: r.code ?? null,
+        city: r.city ?? null,
         balance_usd: Number(r.balance_usd),
       }))
     );

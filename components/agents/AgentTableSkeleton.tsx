@@ -15,14 +15,14 @@ import styles from "./AgentTable.module.css";
 // Shaped like <AgentTable>'s columns; kept separate from that component so the
 // table itself can change without touching its loading state.
 const COLUMNS: SkeletonColumn[] = [
-  { width: "6.5rem", className: styles.nameCell },
-  { width: "6rem", className: styles.nameCell },
-  { shape: "pill", width: "5.5rem" },
-  { width: "4.5rem" },
-  { shape: "pill", width: "5rem" },
-  { width: "6.5rem" },
-  { shape: "pill", width: "3.75rem" },
-  { shape: "button", width: "5.25rem", className: styles.actionCell },
+  { width: "3.75rem", className: styles.codeCell }, // Code
+  { width: "6.5rem", className: styles.nameCell }, // Agent
+  { width: "6rem", className: styles.nameCell }, // Company
+  { shape: "pill", width: "5.5rem" }, // Owes
+  { width: "4.5rem" }, // Rate P/L
+  { width: "6.5rem" }, // Date Added
+  { shape: "pill", width: "3.75rem" }, // Status
+  { shape: "button", width: "5.25rem", className: styles.actionCell }, // More Info
 ];
 
 /** The agents table while the list loads. */

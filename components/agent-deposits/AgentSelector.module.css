@@ -158,3 +158,8 @@
   font-size: var(--kayd-font-size-sm);
   opacity: 0.85;
 }
+
+.optCode {
+  font-weight: var(--kayd-font-weight-medium);
+  opacity: 0.7;
+}

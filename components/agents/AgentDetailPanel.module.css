@@ -144,3 +144,28 @@
 .neutral {
   color: var(--kayd-text-subtle);
 }
+
+/* Open question recorded when the agent was imported. */
+.importNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--kayd-warning-border);
+  border-radius: var(--kayd-radius-md);
+  background: var(--kayd-warning-bg-subtle);
+  color: var(--kayd-night-shadow);
+  font-size: var(--kayd-font-size-sm);
+  line-height: 1.45;
+}
+
+.importNoteIcon {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: var(--kayd-warning);
+}
+
+.importNoteTitle {
+  font-weight: var(--kayd-font-weight-semibold);
+  color: var(--kayd-warning);
+}

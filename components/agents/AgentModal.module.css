@@ -52,3 +52,9 @@
   outline: 2px solid var(--kayd-night);
   outline-offset: 2px;
 }
+
+/* "Mark question as resolved": the open import question, in the warning tone. */
+.noteToggle {
+  background: var(--kayd-warning-bg-subtle);
+  border-color: var(--kayd-warning-border);
+}

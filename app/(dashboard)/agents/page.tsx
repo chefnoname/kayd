@@ -30,6 +30,8 @@ import {
   computeRateProfitLoss,
   latestDepositRateByAgent,
 } from "@/components/agents/profitLoss";
+import { AgentImportQuestions } from "@/components/agents/AgentImportQuestions";
+import { agentMatchesQuery } from "@/lib/agent-search";
 import { toDateString } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import styles from "./agents.module.css";
@@ -38,6 +40,7 @@ export default function AgentsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [agents, setAgents] = useState<Agent[]>([]);
+  const [orgName, setOrgName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const money = useMoney();
 
@@ -71,11 +74,12 @@ export default function AgentsPage() {
       { data: rateEntry },
       { data: depositRows },
       { data: snapshotRows },
+      { data: org },
     ] = await Promise.all([
       supabase
         .from("agents")
         .select(
-          "id, name, city, phone, balance_usd, last_agent_deposit, status, collection_company_id, created_at, collection_companies(name)"
+          "id, code, name, city, import_note, phone, balance_usd, last_agent_deposit, status, collection_company_id, created_at, collection_companies(name)"
         )
         .eq("organisation_id", orgId)
         .order("name", { ascending: true }),
@@ -99,7 +103,11 @@ export default function AgentsPage() {
         .select("agent_id, change_pl")
         .eq("organisation_id", orgId)
         .eq("business_date", today),
+      // For the subject line of the "Email questions" link.
+      supabase.from("organisations").select("name").eq("id", orgId).maybeSingle(),
     ]);
+
+    setOrgName((org?.name as string | undefined) ?? null);
 
     const changeToday: Record<string, number | null> = {};
     for (const row of snapshotRows ?? []) {
@@ -124,7 +132,9 @@ export default function AgentsPage() {
         return {
           id: r.id,
           name: r.name,
-          city: r.city,
+          code: r.code ?? null,
+          city: r.city ?? null,
+          import_note: r.import_note ?? null,
           phone: r.phone,
           balance_usd: balance,
           last_agent_deposit: r.last_agent_deposit,
@@ -145,11 +155,8 @@ export default function AgentsPage() {
   }, [load]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return agents.filter((a) => {
-      if (q && !a.name.toLowerCase().includes(q) && !a.city.toLowerCase().includes(q)) {
-        return false;
-      }
+      if (!agentMatchesQuery(a, query)) return false;
       switch (filter) {
         case "in_debt":
           return a.status === "active" && a.balance_usd > 0;
@@ -229,6 +236,9 @@ export default function AgentsPage() {
                 )}
               </span>
             </span>
+            {!initialLoading && (
+              <AgentImportQuestions agents={agents} orgName={orgName} />
+            )}
             <Button onClick={() => setAddOpen(true)}>Add Agent</Button>
           </div>
         }

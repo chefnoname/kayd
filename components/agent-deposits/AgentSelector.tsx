@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { agentMatchesQuery } from "@/lib/agent-search";
 import { formatCurrency } from "@/lib/utils";
 import type { AgentDepositAgent } from "./types";
 import styles from "./AgentSelector.module.css";
@@ -31,12 +32,7 @@ export function AgentSelector({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return agents;
-    return agents.filter(
-      (a) =>
-        a.name.toLowerCase().includes(q) || a.city.toLowerCase().includes(q)
-    );
+    return agents.filter((a) => agentMatchesQuery(a, query));
   }, [agents, query]);
 
   // Close on outside click
@@ -66,7 +62,7 @@ export function AgentSelector({
         >
           <span className={selected ? styles.triggerValue : styles.placeholder}>
             {selected
-              ? `${selected.name} — owes ${formatCurrency(selected.balance_usd, "USD")}`
+              ? `${selected.name}${selected.code ? ` (${selected.code})` : ""} — owes ${formatCurrency(selected.balance_usd, "USD")}`
               : "Select an agent…"}
           </span>
           <ChevronDown size={16} className={styles.chev} aria-hidden />
@@ -78,7 +74,7 @@ export function AgentSelector({
               <Search size={14} className={styles.searchIcon} aria-hidden />
               <Input
                 autoFocus
-                placeholder="Search by name or city…"
+                placeholder="Search by name, code or city…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 className={styles.search}
@@ -114,7 +110,10 @@ export function AgentSelector({
                         setQuery("");
                       }}
                     >
-                      <span className={styles.optName}>{a.name}</span>
+                      <span className={styles.optName}>
+                        {a.name}
+                        {a.code && <span className={styles.optCode}> {a.code}</span>}
+                      </span>
                       <span className={styles.optMeta}>
                         owes {formatCurrency(a.balance_usd, "USD")}
                       </span>

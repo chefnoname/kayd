@@ -160,3 +160,22 @@
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+/* Code and name stay on one line; the table scrolls sideways instead. */
+.codeCell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--kayd-text);
+  font-weight: var(--kayd-font-weight-medium);
+}
+
+.oneLine {
+  white-space: nowrap;
+}
+
+.nameWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}

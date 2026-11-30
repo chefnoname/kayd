@@ -1,7 +1,12 @@
 export interface Agent {
   id: string;
   name: string;
-  city: string;
+  /** Branch code, e.g. UKGLW. Optional; unique per organisation. */
+  code: string | null;
+  /** Optional: some imported agents have no known city. */
+  city: string | null;
+  /** Open question recorded at import time; shown until staff clear it. */
+  import_note: string | null;
   phone: string | null;
   balance_usd: number;
   last_agent_deposit: string | null;

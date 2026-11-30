@@ -1,6 +1,7 @@
 export interface AgentDepositAgent {
   id: string;
   name: string;
-  city: string;
+  code: string | null;
+  city: string | null;
   balance_usd: number;
 }

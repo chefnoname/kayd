@@ -34,7 +34,7 @@ export function AgentSearchBar({
         <Search size={16} className={styles.searchIcon} aria-hidden />
         <Input
           type="search"
-          placeholder="Search by name or city…"
+          placeholder="Search by name, code or city…"
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           className={styles.input}

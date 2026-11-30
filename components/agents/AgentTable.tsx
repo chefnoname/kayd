@@ -13,6 +13,8 @@ import { Button } from "@/components/ui/button";
 import { formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
+import { ImportNoteButton } from "./ImportNoteButton";
+import { importNoteOf } from "./importQuestions";
 import type { Agent } from "./types";
 import styles from "./AgentTable.module.css";
 
@@ -68,7 +70,8 @@ export function AgentTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Agent Code</TableHead>
+            <TableHead>Code</TableHead>
+            <TableHead>Agent</TableHead>
             <TableHead>Company</TableHead>
             <TableHead>Owes</TableHead>
             <TableHead>Rate P/L</TableHead>
@@ -84,11 +87,13 @@ export function AgentTable({
               )}
             </TableHead>
             <TableHead>Status</TableHead>
+            <TableHead className={styles.actionHead} />
           </TableRow>
         </TableHeader>
         <TableBody>
           {agents.map((agent) => {
             const inactive = agent.status === "inactive";
+            const note = importNoteOf(agent);
 
             return (
               <TableRow
@@ -96,7 +101,13 @@ export function AgentTable({
                 onClick={() => onRowClick(agent)}
                 className={`${styles.row} ${inactive ? styles.inactive : ""}`}
               >
-                <TableCell className={styles.nameCell}>{agent.name}</TableCell>
+                <TableCell className={styles.codeCell}>{agent.code || "—"}</TableCell>
+                <TableCell className={`${styles.nameCell} ${styles.oneLine}`}>
+                  <span className={styles.nameWrap}>
+                    <span>{agent.name}</span>
+                    {note && <ImportNoteButton note={note} />}
+                  </span>
+                </TableCell>
                 <TableCell className={styles.nameCell}>
                   {agent.collection_company_name || "—"}
                 </TableCell>
