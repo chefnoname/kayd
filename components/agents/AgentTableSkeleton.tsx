@@ -10,6 +10,7 @@ import {
   SkeletonText,
   type SkeletonColumn,
 } from "@/components/shared/Skeleton";
+import { AGENTS_PAGE_SIZE } from "@/lib/paginate";
 import styles from "./AgentTable.module.css";
 
 // Shaped like <AgentTable>'s columns; kept separate from that component so the
@@ -40,7 +41,7 @@ export function AgentTableSkeleton({ rows = 6 }: { rows?: number }) {
           </TableRow>
         </TableHeader>
         <TableBody>
-          <SkeletonTableRows rows={rows} columns={COLUMNS} label="Loading agents" />
+          <SkeletonTableRows rows={Math.min(rows, AGENTS_PAGE_SIZE)} columns={COLUMNS} label="Loading agents" />
         </TableBody>
       </Table>
     </div>

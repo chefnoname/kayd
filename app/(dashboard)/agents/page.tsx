@@ -305,6 +305,7 @@ export default function AgentsPage() {
           onEditAgent={(a) => setEditAgent(a)}
           onAddAgent={() => setAddOpen(true)}
           onDeleteAgent={handleDeleteAgent}
+          resetKey={`${query}\u0000${filter}`}
         />
         </div>
       )}

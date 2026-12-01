@@ -179,3 +179,37 @@
   align-items: center;
   gap: 0.3rem;
 }
+
+/* Pagination footer under the table */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.rangeInfo,
+.pageInfo {
+  font-size: var(--kayd-font-size-md);
+  color: var(--kayd-text-muted);
+  white-space: nowrap;
+}
+
+.pageControls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .pageControls {
+    justify-content: space-between;
+  }
+}

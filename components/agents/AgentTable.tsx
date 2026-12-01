@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -12,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
+import { AGENTS_PAGE_SIZE, paginate } from "@/lib/paginate";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
 import { ImportNoteButton } from "./ImportNoteButton";
 import { importNoteOf } from "./importQuestions";
@@ -27,6 +29,8 @@ interface AgentTableProps {
   onEditAgent: (agent: Agent) => void;
   onAddAgent: () => void;
   onDeleteAgent: (agentId: string) => void;
+  /** Changes whenever the search text or status filter changes; sends the table back to page 1. */
+  resetKey?: string;
 }
 
 function balanceVariant(
@@ -52,9 +56,28 @@ export function AgentTable({
   onEditAgent,
   onAddAgent,
   onDeleteAgent,
+  resetKey = "",
 }: AgentTableProps) {
   // Balances are stored in USD; the Owes column follows the display switch.
   const money = useMoney();
+
+  // Client-side paging over the list the page already filtered and sorted.
+  const [requestedPage, setRequestedPage] = useState(1);
+  const [seenResetKey, setSeenResetKey] = useState(resetKey);
+  const paged = paginate(
+    agents,
+    seenResetKey === resetKey ? requestedPage : 1,
+    AGENTS_PAGE_SIZE
+  );
+  // Adjust state while rendering (no extra effect pass): new search/filter goes
+  // back to page 1, and a list that shrank (e.g. after a delete) never leaves
+  // the stored page past the end.
+  if (seenResetKey !== resetKey) {
+    setSeenResetKey(resetKey);
+    setRequestedPage(1);
+  } else if (requestedPage !== paged.page) {
+    setRequestedPage(paged.page);
+  }
 
   if (agents.length === 0) {
     return (
@@ -66,6 +89,7 @@ export function AgentTable({
   }
 
   return (
+    <div className={styles.tableCard}>
     <div className={styles.tableWrap}>
       <Table>
         <TableHeader>
@@ -91,7 +115,7 @@ export function AgentTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {agents.map((agent) => {
+          {paged.pageItems.map((agent) => {
             const inactive = agent.status === "inactive";
             const note = importNoteOf(agent);
 
@@ -154,6 +178,35 @@ export function AgentTable({
           })}
         </TableBody>
       </Table>
+    </div>
+    {paged.pageCount > 1 && (
+      <nav className={styles.pagination} aria-label="Agents pages">
+        <span className={styles.rangeInfo}>
+          Showing {paged.from}–{paged.to} of {paged.total} agents
+        </span>
+        <div className={styles.pageControls}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={paged.page <= 1}
+            onClick={() => setRequestedPage(paged.page - 1)}
+          >
+            Previous
+          </Button>
+          <span className={styles.pageInfo} aria-live="polite">
+            Page {paged.page} of {paged.pageCount}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={paged.page >= paged.pageCount}
+            onClick={() => setRequestedPage(paged.page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </nav>
+    )}
     </div>
   );
 }
