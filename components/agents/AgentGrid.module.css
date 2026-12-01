@@ -1,56 +1,99 @@
-.tableWrap {
-  background: var(--kayd-surface);
-  border: 1px solid var(--kayd-border);
-  border-radius: var(--kayd-radius-lg);
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+/* Agents grid (AG Grid). Colours, fonts and sizes come from the grid theme
+   (agentGridTheme.ts); this file only styles cell contents and the footer. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
 }
 
-.tableWrap table {
-  font-size: var(--kayd-font-size-sm);
+.grid {
+  width: 100%;
 }
 
-.tableWrap th,
-.tableWrap td {
-  padding: 0.45rem 0.75rem;
+/* Header labels: same weight and colour as the app's other tables. */
+.grid :global(.ag-header-cell-text) {
+  font-weight: var(--kayd-font-weight-medium);
+  color: var(--kayd-text-muted);
 }
 
-.row {
-  cursor: pointer;
+/* A dragged column header shows it can move. */
+.grid :global(.ag-header-cell-moving) {
+  box-shadow: inset 0 -2px 0 var(--kayd-night);
 }
 
-.row:hover {
-  background: var(--kayd-sand-50);
+/* Cells never wrap; content is vertically centred. */
+.grid :global(.ag-cell) {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.grid :global(.ag-cell-wrapper) {
+  width: 100%;
 }
 
 .inactive {
   opacity: 0.55;
 }
 
-.nameCell {
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.strong {
   font-weight: var(--kayd-font-weight-semibold);
   color: var(--kayd-night-shadow);
 }
 
-.actionHead {
-  text-align: right;
+.muted {
+  color: var(--kayd-text-disabled);
+  font-weight: var(--kayd-font-weight-medium);
 }
 
-.actionCell {
-  text-align: right;
+.codeCell {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  font-weight: var(--kayd-font-weight-medium);
 }
 
-.sortableHead {
-  cursor: pointer;
-  user-select: none;
-  display: flex;
+.nameWrap {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.3rem;
+  min-width: 0;
 }
 
-.sortArrow {
-  font-size: var(--kayd-font-size-2xs);
-  color: var(--kayd-sand-text);
+/* A staged, unsaved change: a small sand corner, nothing that moves the text. */
+.changed {
+  background-color: var(--kayd-sand-50);
+}
+
+/* Cells are absolutely positioned by the grid, so the corner sits inside them. */
+.changed::after,
+.invalid::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 8px 8px 0;
+  border-color: transparent var(--kayd-sand-shadow) transparent transparent;
+  pointer-events: none;
+}
+
+/* A value that blocks saving (duplicate code, empty name, too long). */
+.invalid {
+  background-color: var(--kayd-danger-bg-subtle);
+  box-shadow: inset 0 -2px 0 var(--kayd-danger-strong);
+}
+
+.invalid::after {
+  border-right-color: var(--kayd-danger-strong);
+}
+
+.actionsCell {
+  justify-content: flex-end;
 }
 
 /* Status pill */
@@ -60,10 +103,10 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: var(--kayd-font-weight-bold);
+  line-height: 1.5;
   padding: 0.15rem 0.45rem;
   border-radius: var(--kayd-radius-pill);
-  white-space: nowrap; /* pill text never wraps or overflows */
-  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .statusActive {
@@ -77,6 +120,13 @@
 }
 
 /* Balance badges */
+.green,
+.amber,
+.red {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .green {
   background: var(--kayd-success-bg) !important;
   color: var(--kayd-success) !important;
@@ -92,7 +142,15 @@
   color: var(--kayd-danger) !important;
 }
 
-/* Profit/Loss indicators */
+/* Rate P/L */
+.plCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  line-height: 1.3;
+}
+
 .plProfit {
   color: var(--kayd-success);
   font-weight: var(--kayd-font-weight-semibold);
@@ -105,16 +163,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.plCell {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.1rem;
-}
-
 .plPill {
   display: inline-block;
-  padding: 0.1rem 0.45rem;
+  padding: 0.05rem 0.45rem;
   border-radius: var(--kayd-radius-pill);
   white-space: nowrap;
 }
@@ -140,47 +191,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Empty */
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 3rem 1rem;
-  background: var(--kayd-surface);
-  border: 1px dashed var(--kayd-border);
-  border-radius: var(--kayd-radius-lg);
+.noRows {
+  padding: 2rem 1rem;
   color: var(--kayd-text-muted);
+  font-size: var(--kayd-font-size-md);
 }
 
-/* Balance badges: pill text never wraps or overflows */
-.green,
-.amber,
-.red {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-/* Code and name stay on one line; the table scrolls sideways instead. */
-.codeCell {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  color: var(--kayd-text);
-  font-weight: var(--kayd-font-weight-medium);
-}
-
-.oneLine {
-  white-space: nowrap;
-}
-
-.nameWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-/* Pagination footer under the table */
+/* Pagination footer under the grid */
 .pagination {
   display: flex;
   align-items: center;

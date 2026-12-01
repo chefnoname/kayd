@@ -17,6 +17,8 @@ import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { agentSaveErrorMessage } from "./agentForm";
 import { importNoteOf } from "./importQuestions";
+import { mergeCustomValues, type CustomColumn } from "./agentTableModel";
+import { CustomColumnFields } from "./CustomColumnFields";
 import type { Agent, CollectionCompany } from "./types";
 import styles from "./AgentModal.module.css";
 
@@ -25,6 +27,8 @@ interface EditAgentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
+  /** The organisation's own columns (empty until migration 025 is applied). */
+  customColumns?: CustomColumn[];
 }
 
 export function EditAgentModal({
@@ -32,7 +36,9 @@ export function EditAgentModal({
   open,
   onOpenChange,
   onSaved,
+  customColumns = [],
 }: EditAgentModalProps) {
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [city, setCity] = useState("");
@@ -50,6 +56,7 @@ export function EditAgentModal({
     setName(agent.name);
     setCode(agent.code ?? "");
     setCity(agent.city ?? "");
+    setCustomValues({ ...(agent.custom_values ?? {}) });
     setResolveNote(false);
     setPhone(agent.phone ?? "");
     setBalance(String(agent.balance_usd));
@@ -108,6 +115,9 @@ export function EditAgentModal({
         status: active ? "active" : "inactive",
         collection_company_id: collectionCompanyId || null,
         ...(resolveNote ? { import_note: null } : {}),
+        ...(customColumns.length
+          ? { custom_values: mergeCustomValues(agent.custom_values, customColumns, customValues) }
+          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("organisation_id", orgId)
@@ -162,6 +172,12 @@ export function EditAgentModal({
               onChange={(e) => setCity(e.target.value)}
             />
           </div>
+          <CustomColumnFields
+            idPrefix="edit"
+            columns={customColumns}
+            values={customValues}
+            onChange={setCustomValues}
+          />
           <div className={styles.field}>
             <Label htmlFor="edit-phone">Phone</Label>
             <Input

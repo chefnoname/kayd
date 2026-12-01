@@ -72,3 +72,80 @@
     font-size: var(--kayd-font-size-2xl);
   }
 }
+
+/* Row above the grid: one-line hint on the left, column buttons on the right. */
+.tableToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: -0.5rem;
+}
+
+.editHint {
+  margin: 0;
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.toolbarActions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.toolbarActions > button {
+  gap: 0.35rem;
+}
+
+/* The grid renders off-screen until its first rows are drawn; the skeleton
+   shows in its place, so nothing jumps. */
+.gridLoading {
+  position: absolute;
+  left: -10000px;
+  width: 1100px;
+  visibility: hidden;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  background: var(--kayd-surface);
+  border: 1px dashed var(--kayd-border);
+  border-radius: var(--kayd-radius-lg);
+  color: var(--kayd-text-muted);
+}
+
+.savedToast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 0.55rem 1rem;
+  border-radius: var(--kayd-radius-pill);
+  background: var(--kayd-success);
+  color: var(--kayd-text-inverse);
+  font-size: var(--kayd-font-size-md);
+  font-weight: var(--kayd-font-weight-semibold);
+  box-shadow: var(--kayd-shadow-toast);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

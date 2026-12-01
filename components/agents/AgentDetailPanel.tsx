@@ -16,6 +16,7 @@ import { HelpCircle } from "lucide-react";
 import { formatCurrency, formatLongDate } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import type { Agent, AgentDepositRow } from "./types";
+import type { CustomColumn } from "./agentTableModel";
 import { AgentProfitLossHistory } from "./AgentProfitLossHistory";
 import { importNoteOf } from "./importQuestions";
 import { SkeletonTableRows } from "@/components/shared/Skeleton";
@@ -41,6 +42,8 @@ function DepositGainLoss({ value }: { value: number | null }) {
 
 interface AgentDetailPanelProps {
   agent: Agent;
+  /** The organisation's own columns (saved ones); their values are listed too. */
+  customColumns?: CustomColumn[];
   onSettle: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -48,6 +51,7 @@ interface AgentDetailPanelProps {
 
 export function AgentDetailPanel({
   agent,
+  customColumns = [],
   onSettle,
   onEdit,
   onDelete,
@@ -142,6 +146,12 @@ export function AgentDetailPanel({
           <div className={styles.label}>City</div>
           <div className={styles.value}>{agent.city || "—"}</div>
         </div>
+        {customColumns.map((c) => (
+          <div key={c.id}>
+            <div className={styles.label}>{c.label}</div>
+            <div className={styles.value}>{agent.custom_values?.[c.id] || "—"}</div>
+          </div>
+        ))}
         <div>
           <div className={styles.label}>Phone</div>
           <div className={styles.value}>{agent.phone ?? "—"}</div>

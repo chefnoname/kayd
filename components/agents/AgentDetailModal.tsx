@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { AgentDetailPanel } from "./AgentDetailPanel";
 import type { Agent } from "./types";
+import type { CustomColumn } from "./agentTableModel";
 import styles from "./AgentDetailModal.module.css";
 
 interface AgentDetailModalProps {
@@ -17,6 +18,7 @@ interface AgentDetailModalProps {
   onSettle: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  customColumns?: CustomColumn[];
 }
 
 export function AgentDetailModal({
@@ -26,6 +28,7 @@ export function AgentDetailModal({
   onSettle,
   onEdit,
   onDelete,
+  customColumns,
 }: AgentDetailModalProps) {
   if (!agent) return null;
 
@@ -37,6 +40,7 @@ export function AgentDetailModal({
         </DialogHeader>
         <AgentDetailPanel
           agent={agent}
+          customColumns={customColumns}
           onSettle={onSettle}
           onEdit={onEdit}
           onDelete={onDelete}

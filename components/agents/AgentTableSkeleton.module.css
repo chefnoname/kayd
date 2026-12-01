@@ -1,0 +1,34 @@
+/* Placeholder for the Agents grid while it loads: same frame and row height. */
+.tableWrap {
+  background: var(--kayd-surface);
+  border: 1px solid var(--kayd-border);
+  border-radius: var(--kayd-radius-lg);
+  overflow: hidden;
+}
+
+.tableWrap table {
+  font-size: var(--kayd-font-size-sm);
+}
+
+.tableWrap th,
+.tableWrap td {
+  padding: 0.45rem 0.75rem;
+}
+
+.tableWrap thead th {
+  height: 44px;
+  background: var(--kayd-surface-sunken);
+}
+
+.tableWrap tbody td {
+  height: 48px;
+}
+
+.codeCell,
+.nameCell {
+  white-space: nowrap;
+}
+
+.actionCell {
+  text-align: right;
+}

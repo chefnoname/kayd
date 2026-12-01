@@ -7,6 +7,8 @@ export interface Agent {
   city: string | null;
   /** Open question recorded at import time; shown until staff clear it. */
   import_note: string | null;
+  /** Values of the organisation's own columns, keyed by agent_custom_columns.id (migration 025). */
+  custom_values?: Record<string, string>;
   phone: string | null;
   balance_usd: number;
   last_agent_deposit: string | null;

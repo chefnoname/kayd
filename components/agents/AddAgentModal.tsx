@@ -16,6 +16,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { createClient } from "@/lib/supabase";
 import { getOrganisationId } from "@/lib/org";
 import { agentSaveErrorMessage } from "./agentForm";
+import { mergeCustomValues, type CustomColumn } from "./agentTableModel";
+import { CustomColumnFields } from "./CustomColumnFields";
 import type { CollectionCompany } from "./types";
 import styles from "./AgentModal.module.css";
 
@@ -23,13 +25,17 @@ interface AddAgentModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
+  /** The organisation's own columns (empty until migration 025 is applied). */
+  customColumns?: CustomColumn[];
 }
 
 export function AddAgentModal({
   open,
   onOpenChange,
   onCreated,
+  customColumns = [],
 }: AddAgentModalProps) {
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [city, setCity] = useState("");
@@ -59,6 +65,7 @@ export function AddAgentModal({
     setName("");
     setCode("");
     setCity("");
+    setCustomValues({});
     setPhone("");
     setBalance("0");
     setCollectionCompanyId("");
@@ -96,6 +103,9 @@ export function AddAgentModal({
       balance_usd: numericBalance,
       status: "active",
       collection_company_id: collectionCompanyId || null,
+      ...(customColumns.length
+        ? { custom_values: mergeCustomValues({}, customColumns, customValues) }
+        : {}),
     });
     setSaving(false);
 
@@ -155,6 +165,12 @@ export function AddAgentModal({
               onChange={(e) => setCity(e.target.value)}
             />
           </div>
+          <CustomColumnFields
+            idPrefix="agent"
+            columns={customColumns}
+            values={customValues}
+            onChange={setCustomValues}
+          />
           <div className={styles.field}>
             <Label htmlFor="agent-phone">Phone</Label>
             <Input

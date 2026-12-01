@@ -50,6 +50,40 @@
   pointer-events: none;
 }
 
+/* With a "Mark as resolved" action the note can be pointed at and clicked. */
+.interactive {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem 0.6rem;
+}
+
+.resolve {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--kayd-border-inverse);
+  border-radius: var(--kayd-radius-md);
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--kayd-text-inverse);
+  font: inherit;
+  font-weight: var(--kayd-font-weight-semibold);
+  cursor: pointer;
+  transition: background var(--kayd-duration-instant) var(--kayd-ease-standard);
+}
+
+.resolve:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.resolve:focus-visible {
+  outline: 2px solid var(--kayd-sand);
+  outline-offset: 1px;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;

@@ -1,0 +1,94 @@
+.bar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0.75rem 0.7rem 1.1rem;
+  border-radius: var(--kayd-radius-lg);
+  background: var(--kayd-surface-inverse);
+  color: var(--kayd-text-inverse);
+  box-shadow: var(--kayd-shadow-toast);
+  animation: rise var(--kayd-duration-base) var(--kayd-ease-out);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.count {
+  font-weight: var(--kayd-font-weight-semibold);
+  font-size: var(--kayd-font-size-md);
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-danger-bright);
+  min-height: 0;
+}
+
+.problem:empty {
+  display: none;
+}
+
+.problemIcon {
+  flex-shrink: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Outline button on the dark bar */
+.actions > button:first-child {
+  background: transparent;
+  color: var(--kayd-text-inverse);
+  border-color: var(--kayd-border-inverse);
+}
+
+.actions > button:first-child:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Primary button: sand on night, like the rate gate */
+.actions > button:last-child {
+  background: var(--kayd-sand);
+  color: var(--kayd-night-shadow);
+  font-weight: var(--kayd-font-weight-semibold);
+}
+
+.actions > button:last-child:hover {
+  background: var(--kayd-sand-shadow);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--kayd-enter-distance));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .actions > button {
+    flex: 1;
+  }
+}
