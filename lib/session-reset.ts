@@ -12,7 +12,7 @@ import { clearOrganisationCache } from "@/lib/org";
  * new or different account can never see the previous account's data.
  *
  * Call this whenever the signed-in identity changes: sign-in, sign-up,
- * sign-out, session timeout, invite acceptance.
+ * sign-out, midnight sign-out, invite acceptance.
  */
 export function resetToPath(path: string): void {
   clearOrganisationCache();

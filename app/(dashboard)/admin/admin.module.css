@@ -3,37 +3,3 @@
   flex-direction: column;
   gap: 1.25rem;
 }
-
-.settingsCard {
-  border: 1px solid var(--kayd-border-strong);
-  border-radius: var(--kayd-radius-md);
-  padding: 1.25rem;
-  background: var(--kayd-surface);
-}
-
-.settingsTitle {
-  font-size: var(--kayd-font-size-lg);
-  font-weight: var(--kayd-font-weight-semibold);
-  margin: 0 0 0.25rem;
-}
-
-.settingsDesc {
-  font-size: var(--kayd-font-size-md);
-  color: var(--kayd-text-muted);
-  margin: 0 0 0.75rem;
-}
-
-.settingsRow {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.timeoutInput {
-  max-width: 100px;
-}
-
-.settingsUnit {
-  font-size: var(--kayd-font-size-md);
-  color: var(--kayd-text-muted);
-}

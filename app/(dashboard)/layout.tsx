@@ -8,7 +8,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { AccessDeniedToast } from "@/components/shared/AccessDeniedToast";
 import { EmailVerificationToast } from "@/components/shared/EmailVerificationToast";
 import { RateGateProvider } from "@/components/shared/RateGateProvider";
-import { SessionTimeoutProvider } from "@/components/shared/SessionTimeoutProvider";
+import { MidnightSignOut } from "@/components/shared/MidnightSignOut";
 import { JotaiProvider } from "@/components/shared/JotaiProvider";
 import { AuthBoundary } from "@/components/shared/AuthBoundary";
 import { Suspense } from "react";
@@ -42,17 +42,16 @@ export default function DashboardLayout({
         <EmailVerificationToast />
       </Suspense>
       <JotaiProvider>
-        <SessionTimeoutProvider>
-          <RateGateProvider fallback={shellSkeleton}>
-            <div className={styles.shell}>
-              <Sidebar />
-              <div className={styles.content}>
-                <AppHeader />
-                <main className={styles.main}>{children}</main>
-              </div>
+        <MidnightSignOut />
+        <RateGateProvider fallback={shellSkeleton}>
+          <div className={styles.shell}>
+            <Sidebar />
+            <div className={styles.content}>
+              <AppHeader />
+              <main className={styles.main}>{children}</main>
             </div>
-          </RateGateProvider>
-        </SessionTimeoutProvider>
+          </div>
+        </RateGateProvider>
       </JotaiProvider>
     </ToastProvider>
     </AuthBoundary>
