@@ -1,46 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import {
-  LayoutDashboard,
-  Users,
-  Banknote,
-  PiggyBank,
-  Truck,
-  MapPin,
-  CalendarCheck,
-  Shield,
-  UsersRound,
-  UserCircle,
-} from "lucide-react";
 import { useAtomValue } from "jotai";
 import { createClient } from "@/lib/supabase";
 import { attentionAtom } from "@/lib/atoms";
 import { Skeleton, SkeletonText } from "@/components/shared/Skeleton";
+import { NAV_GROUPS, activeHref, type NavItem } from "./nav";
 import styles from "./Sidebar.module.css";
-
-type NavItem = {
-  href: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-  roles?: string[];
-};
-
-const nav: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/agents", label: "Agents", icon: Users },
-  { href: "/agent-deposits", label: "Agent Deposits", icon: Banknote },
-  { href: "/deposits", label: "Deposits", icon: PiggyBank },
-  { href: "/cash-in-transit", label: "HQ Collections", icon: Truck },
-  { href: "/locations", label: "Locations", icon: MapPin },
-  { href: "/end-of-day", label: "End of Day", icon: CalendarCheck },
-  { href: "/admin", label: "Admin", icon: Shield, roles: ["superadmin"] },
-  { href: "/admin/team", label: "My Team", icon: UsersRound, roles: ["admin"] },
-  { href: "/dashboard/profile", label: "Profile", icon: UserCircle },
-];
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -87,8 +56,10 @@ export function Sidebar() {
     current?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [pathname, role]);
 
-  const visibleNav = nav.filter(
-    (item) => !item.roles || item.roles.includes(role)
+  const canSee = (item: NavItem) => !item.roles || item.roles.includes(role);
+  const current = activeHref(
+    pathname,
+    NAV_GROUPS.flatMap((group) => group.items).filter(canSee)
   );
 
   // Count badges. The colour says there is an issue and the number says how
@@ -131,45 +102,68 @@ export function Sidebar() {
         />
       </Link>
       <nav className={styles.nav} ref={navRef} aria-label="Main">
-        {visibleNav.map(({ href, label, icon: Icon, roles }, i) => {
-          const active =
-            pathname === href || pathname.startsWith(href + "/");
-          const badge = badges[href];
-          const placeholderHere =
-            !roleChecked && href === "/dashboard/profile" && i > 0;
+        {NAV_GROUPS.map((group) => {
+          const titleId = `nav-group-${group.id}`;
+          // Until the role is known, one placeholder per group stands in for
+          // its role-only links.
+          const pending = roleChecked
+            ? undefined
+            : group.items.find((item) => !canSee(item));
           return (
-            <Fragment key={href}>
-            {placeholderHere && (
-              <span
-                className={`${styles.link} ${styles.placeholder}`}
-                aria-hidden
-              >
-                <Skeleton width={18} height={18} radius="sm" />
-                <span className={styles.label}>
-                  <SkeletonText inline width="4.5rem" />
-                </span>
-              </span>
-            )}
-            <Link
-              href={href}
-              className={`${styles.link} ${active ? styles.active : ""} ${
-                roles ? styles.revealed : ""
-              }`}
-              aria-current={active ? "page" : undefined}
+            <div
+              key={group.id}
+              className={styles.group}
+              role={group.title ? "group" : undefined}
+              aria-labelledby={group.title ? titleId : undefined}
             >
-              <Icon size={18} aria-hidden className={styles.icon} />
-              <span className={styles.label}>{label}</span>
-              {badge && (
-                <span
-                  className={`${styles.badge} ${badge.tone}`}
-                  title={badge.label}
-                >
-                  <span aria-hidden>{badge.count}</span>
-                  <span className={styles.srOnly}>, {badge.label}</span>
+              {group.title && (
+                <span id={titleId} className={styles.groupTitle}>
+                  {group.title}
                 </span>
               )}
-            </Link>
-            </Fragment>
+              {group.items.map((item) => {
+                const { href, label, icon: Icon, roles } = item;
+                if (item === pending) {
+                  return (
+                    <span
+                      key={href}
+                      className={`${styles.link} ${styles.placeholder}`}
+                      aria-hidden
+                    >
+                      <Skeleton width={18} height={18} radius="sm" />
+                      <span className={styles.label}>
+                        <SkeletonText inline width="4.5rem" />
+                      </span>
+                    </span>
+                  );
+                }
+                if (!canSee(item)) return null;
+                const active = href === current;
+                const badge = badges[href];
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`${styles.link} ${active ? styles.active : ""} ${
+                      roles ? styles.revealed : ""
+                    }`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <Icon size={18} aria-hidden className={styles.icon} />
+                    <span className={styles.label}>{label}</span>
+                    {badge && (
+                      <span
+                        className={`${styles.badge} ${badge.tone}`}
+                        title={badge.label}
+                      >
+                        <span aria-hidden>{badge.count}</span>
+                        <span className={styles.srOnly}>, {badge.label}</span>
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { latest, loadLastActiveMany } from "@/lib/last-active";
 import { loadAccessLog } from "@/lib/console/queries";
 import { ACCESS_ACTION_LABEL } from "@/lib/console/activity";
 import { daysAgo, formatDate, formatDateTime } from "@/lib/console/format";
@@ -24,7 +25,7 @@ export default async function OrganisationPage({ params }: { params: { id: strin
       .maybeSingle(),
     admin
       .from("staff_users")
-      .select("id, name, email, role, last_active_at, locked_at")
+      .select("id, name, email, role, locked_at")
       .eq("organisation_id", params.id)
       .order("role")
       .order("name"),
@@ -35,11 +36,8 @@ export default async function OrganisationPage({ params }: { params: { id: strin
 
   const members = people ?? [];
   const adminPerson = members.find((p) => p.role === "admin");
-  const lastActivity = members
-    .map((p) => p.last_active_at as string | null)
-    .filter(Boolean)
-    .sort()
-    .pop();
+  const lastActive = await loadLastActiveMany(admin, members.map((p) => p.id));
+  const lastActivity = latest(members.map((p) => lastActive(p.id)));
   const suspended = org.status === "suspended";
 
   return (
@@ -104,7 +102,7 @@ export default async function OrganisationPage({ params }: { params: { id: strin
                 <tr>
                   <th scope="col">Name</th>
                   <th scope="col">Role</th>
-                  <th scope="col">Last sign-in</th>
+                  <th scope="col">Last active</th>
                   <th scope="col">Status</th>
                 </tr>
               </thead>
@@ -118,9 +116,9 @@ export default async function OrganisationPage({ params }: { params: { id: strin
                       <div className={styles.sub}>{p.email}</div>
                     </td>
                     <td>{p.role === "admin" ? <span className={styles.pillInfo}>Admin</span> : "Staff"}</td>
-                    <td>{formatDateTime(p.last_active_at)}</td>
+                    <td>{formatDateTime(lastActive(p.id))}</td>
                     <td>
-                      <PersonStatusPill lockedAt={p.locked_at} inactiveDays={daysAgo(p.last_active_at)} />
+                      <PersonStatusPill lockedAt={p.locked_at} inactiveDays={daysAgo(lastActive(p.id))} />
                     </td>
                   </tr>
                 ))}

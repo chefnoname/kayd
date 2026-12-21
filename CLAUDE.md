@@ -32,8 +32,10 @@ components/
   dashboard/       — dashboard cards and widgets
   deposits/        — individual deposit management
   eod/             — end-of-day reconciliation
-  layout/          — AppHeader, Sidebar
+  expenses/        — monthly money in and out (admins only: it holds salaries)
+  layout/          — AppHeader, Sidebar (links and their groups live in nav.ts)
   locations/       — regional office management
+  payouts/         — customer payouts, each with its own typed-in rate
   setup/           — daily rate input
   shared/          — cross-cutting (PageHeader, AccessDeniedToast, AuthBoundary)
   console/         — Kayd Console client components
@@ -46,7 +48,7 @@ lib/
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
 scripts/add-kayd-staff.mjs — creates the first Kayd staff account (npm run console:add-staff)
-supabase/migrations/ — numbered SQL migrations (001–019)
+supabase/migrations/ — numbered SQL migrations (001–027)
 styles/theme.css   — CSS custom properties for theming
 ```
 
@@ -54,7 +56,15 @@ styles/theme.css   — CSS custom properties for theming
 
 ### Key tables
 `organisations`, `staff_users`, `daily_rates`, `agents`, `settlements`,
-`individual_deposits`, `collection_pickups`, `regional_offices`, `daily_balances`
+`individual_deposits`, `collection_pickups`, `regional_offices`, `daily_balances`,
+`expenses`, `payouts`
+
+### Rates
+- `rate_entries` holds the day's send and receive rates. Agent deposits convert at the **send**
+  rate (`rate_used`); Rate P/L, HQ Collections and the £/$ display switch use the **receive** rate.
+- `agent_deposits.pl_basis_rate` keeps the day's receive rate on a send-rate deposit so Rate P/L
+  stays like for like. The database fills it in; read `coalesce(pl_basis_rate, rate_used)`.
+- `payouts.rate` is typed in per payout and has nothing to do with the daily rates.
 
 ### RLS rules (CRITICAL — read before writing ANY SQL)
 - Every data table has `organisation_id` column

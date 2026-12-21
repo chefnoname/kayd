@@ -62,7 +62,7 @@ describe("Story 6 — Epic C codebase cleanup", () => {
 
   test("AC-5: Sidebar nav does not include a Setup entry", () => {
     const sidebar = fs.readFileSync(
-      path.join(ROOT, "components/layout/Sidebar.tsx"),
+      path.join(ROOT, "components/layout/nav.ts"),
       "utf-8"
     );
     expect(sidebar).not.toContain("/setup");

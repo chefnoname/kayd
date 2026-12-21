@@ -54,7 +54,7 @@ export function AgentDepositConfirmModal({
 
         <div className={styles.list}>
           <Row label="Agent" value={agent.name} />
-          <Row label="Today's rate" value={`£1 = $${rate.toFixed(4)}`} />
+          <Row label="Today's send rate" value={`£1 = $${rate.toFixed(4)}`} />
           <Row label="Cash received" value={formatCurrency(receivedGBP, "GBP")} />
           <Row
             label="USD equivalent"

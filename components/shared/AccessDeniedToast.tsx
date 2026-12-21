@@ -17,7 +17,7 @@ export function AccessDeniedToast() {
   useEffect(() => {
     if (!denied) return;
 
-    if (denied === "team") {
+    if (denied === "team" || denied === "expenses") {
       toast({
         title: "Access denied",
         description: "You don't have permission to view that page",
