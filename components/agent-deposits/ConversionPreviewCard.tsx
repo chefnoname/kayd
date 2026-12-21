@@ -15,9 +15,8 @@ import styles from "./ConversionPreviewCard.module.css";
 interface ConversionPreviewCardProps {
   agent: AgentDepositAgent | null;
   receivedGBP: number;
+  /** Today's send rate. */
   rate: number | null;
-  sendRate?: number | null;
-  receiveRate?: number | null;
   rateDate?: string | null;
   /** Still fetching the rate: show placeholders, not "rate not set". */
   loading?: boolean;
@@ -27,8 +26,6 @@ export function ConversionPreviewCard({
   agent,
   receivedGBP,
   rate,
-  sendRate,
-  receiveRate,
   rateDate,
   loading,
 }: ConversionPreviewCardProps) {
@@ -40,7 +37,7 @@ export function ConversionPreviewCard({
         </CardHeader>
         <CardContent className={styles.content}>
           <LoadingStatus label="Loading today's rate" />
-          {["Send rate", "Receive rate", "Rate date"].map((label) => (
+          {["Send rate", "Rate date"].map((label) => (
             <Row key={label} label={label} value={<SkeletonText inline width="6.5rem" />} />
           ))}
           <Divider />
@@ -62,7 +59,7 @@ export function ConversionPreviewCard({
         </CardHeader>
         <CardContent>
           <p className={styles.muted}>
-            Today's GBP→USD rate has not been set. Set it in Daily Setup before
+            Today's send rate has not been entered. Enter today's rates before
             recording an agent deposit.
           </p>
         </CardContent>
@@ -82,15 +79,7 @@ export function ConversionPreviewCard({
         <CardTitle>Live preview</CardTitle>
       </CardHeader>
       <CardContent className={styles.content}>
-        {sendRate != null && (
-          <Row label="Send rate" value={`£1 = $${sendRate.toFixed(4)}`} />
-        )}
-        {receiveRate != null && (
-          <Row label="Receive rate" value={`£1 = $${receiveRate.toFixed(4)}`} />
-        )}
-        {!sendRate && !receiveRate && (
-          <Row label="Today's rate" value={`£1 = $${rate.toFixed(4)}`} />
-        )}
+        <Row label="Send rate" value={`£1 = $${rate.toFixed(4)}`} />
         {rateDate && (
           <Row label="Rate date" value={rateDate} />
         )}

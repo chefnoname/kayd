@@ -40,7 +40,7 @@ export interface CsvRateEntry {
 export interface CsvLastDeposit {
   /** Business date of the agent's most recent deposit (YYYY-MM-DD). */
   date: string;
-  /** rate_used on that deposit. */
+  /** The receive rate that deposit counts at (depositBasisRate()). */
   rate: number;
 }
 

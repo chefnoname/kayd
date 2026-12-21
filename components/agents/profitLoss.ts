@@ -7,6 +7,12 @@
  *
  *   pounds = outstanding balance (USD) ÷ rate on the last deposit
  *
+ * "Rate on the last deposit" is always the RECEIVE rate of that day, so it is
+ * compared like for like with today's receive rate. Deposits themselves are
+ * converted at the send rate (rate_used); the receive rate of the day is kept
+ * next to it in agent_deposits.pl_basis_rate (migration 026). Older deposits
+ * have no pl_basis_rate because their rate_used is the receive rate.
+ *
  * and the gain or loss is those pounds converted at today's rate instead:
  *
  *   P/L (USD) = pounds × (today's receive rate − rate on the last deposit)
@@ -114,19 +120,30 @@ export function computeRateProfitLoss(
   return rateProfitLossCents(todayReceiveRate, lastDepositRate, balanceUsd) / 100;
 }
 
+/** A deposit row as the P/L needs it. pl_basis_rate is absent before migration 026. */
+export interface DepositRateRow {
+  rate_used: number | string;
+  pl_basis_rate?: number | string | null;
+}
+
+/** The rate a deposit counts at for Rate P/L (see the note at the top). */
+export function depositBasisRate(d: DepositRateRow): number {
+  return Number(d.pl_basis_rate ?? d.rate_used);
+}
+
 /**
- * Rate of each agent's most recent deposit (by created_at), keyed by agent id.
+ * P/L starting rate of each agent's most recent deposit (by created_at), keyed by agent id.
  * On a created_at tie the first row wins, matching the previous inline logic
  * that read rows ordered by created_at descending.
  */
 export function latestDepositRateByAgent(
-  deposits: { agent_id: string; rate_used: number | string; created_at: string }[]
+  deposits: (DepositRateRow & { agent_id: string; created_at: string })[]
 ): Record<string, number> {
   const latest: Record<string, { rate: number; createdAt: string }> = {};
   for (const d of deposits) {
     const current = latest[d.agent_id];
     if (!current || ts(d.created_at) > ts(current.createdAt)) {
-      latest[d.agent_id] = { rate: Number(d.rate_used), createdAt: d.created_at };
+      latest[d.agent_id] = { rate: depositBasisRate(d), createdAt: d.created_at };
     }
   }
   const out: Record<string, number> = {};

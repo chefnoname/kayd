@@ -9,6 +9,7 @@ import { LANG_COOKIE, isLocale } from "@/components/landing/i18n";
  *  - Unauthenticated → /login
  *  - /admin (root) → superadmin only
  *  - /admin/team → admin or superadmin (staff → /dashboard?denied=team)
+ *  - /expenses → admin or superadmin (staff → /dashboard?denied=expenses); it shows salaries
  *  - Redirect old /settlement → /agent-deposits
  */
 const PUBLIC_PATHS = [
@@ -219,6 +220,17 @@ export async function middleware(request: NextRequest) {
     if (role !== "superadmin") {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+    return response;
+  }
+
+  // Expenses include salaries: admins only (RLS enforces the same).
+  if (pathname === "/expenses" || pathname.startsWith("/expenses/")) {
+    if (role !== "admin" && role !== "superadmin") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      url.searchParams.set("denied", "expenses");
       return NextResponse.redirect(url);
     }
     return response;
