@@ -33,7 +33,7 @@ components/
   deposits/        — individual deposit management
   eod/             — end-of-day reconciliation
   expenses/        — monthly money in and out (admins only: it holds salaries)
-  layout/          — AppHeader, Sidebar
+  layout/          — AppHeader, Sidebar (links and their groups live in nav.ts)
   locations/       — regional office management
   payouts/         — customer payouts, each with its own typed-in rate
   setup/           — daily rate input
