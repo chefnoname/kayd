@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { latest, loadLastSeenMany } from "@/lib/last-active";
+import { latest, loadLastActiveMany } from "@/lib/last-active";
 import { loadAccessLog } from "@/lib/console/queries";
 import { ACCESS_ACTION_LABEL } from "@/lib/console/activity";
 import { daysAgo, formatDate, formatDateTime } from "@/lib/console/format";
@@ -36,8 +36,8 @@ export default async function OrganisationPage({ params }: { params: { id: strin
 
   const members = people ?? [];
   const adminPerson = members.find((p) => p.role === "admin");
-  const seen = await loadLastSeenMany(admin, members.map((p) => p.id));
-  const lastActivity = latest(members.map((p) => seen(p.id).lastActiveAt));
+  const lastActive = await loadLastActiveMany(admin, members.map((p) => p.id));
+  const lastActivity = latest(members.map((p) => lastActive(p.id)));
   const suspended = org.status === "suspended";
 
   return (
@@ -103,7 +103,6 @@ export default async function OrganisationPage({ params }: { params: { id: strin
                   <th scope="col">Name</th>
                   <th scope="col">Role</th>
                   <th scope="col">Last active</th>
-                  <th scope="col">Last signed in</th>
                   <th scope="col">Status</th>
                 </tr>
               </thead>
@@ -117,10 +116,9 @@ export default async function OrganisationPage({ params }: { params: { id: strin
                       <div className={styles.sub}>{p.email}</div>
                     </td>
                     <td>{p.role === "admin" ? <span className={styles.pillInfo}>Admin</span> : "Staff"}</td>
-                    <td>{formatDateTime(seen(p.id).lastActiveAt)}</td>
-                    <td>{formatDateTime(seen(p.id).lastSignInAt)}</td>
+                    <td>{formatDateTime(lastActive(p.id))}</td>
                     <td>
-                      <PersonStatusPill lockedAt={p.locked_at} inactiveDays={daysAgo(seen(p.id).lastActiveAt)} />
+                      <PersonStatusPill lockedAt={p.locked_at} inactiveDays={daysAgo(lastActive(p.id))} />
                     </td>
                   </tr>
                 ))}

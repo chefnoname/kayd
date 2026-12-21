@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { loadLastSeen } from "@/lib/last-active";
+import { loadLastActive } from "@/lib/last-active";
 import { loadActivity } from "@/lib/console/queries";
 import { daysAgo, formatDate, formatDateTime } from "@/lib/console/format";
 import { PersonStatusPill } from "@/components/console/StatusPill";
@@ -23,14 +23,14 @@ export default async function PersonPage({ params }: { params: { id: string } })
     .maybeSingle();
   if (!person) notFound();
 
-  const [{ data: org }, activity, seen] = await Promise.all([
+  const [{ data: org }, activity, lastActiveAt] = await Promise.all([
     admin.from("organisations").select("id, name").eq("id", person.organisation_id).maybeSingle(),
     loadActivity(
       { org: person.organisation_id, person: person.id, type: null, from: null, to: null },
       false,
       15
     ),
-    loadLastSeen(admin, person.id),
+    loadLastActive(admin, person.id),
   ]);
 
   return (
@@ -42,7 +42,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
         <div>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{person.name}</h1>
-            <PersonStatusPill lockedAt={person.locked_at} inactiveDays={daysAgo(seen.lastActiveAt)} />
+            <PersonStatusPill lockedAt={person.locked_at} inactiveDays={daysAgo(lastActiveAt)} />
           </div>
           <p className={styles.lede}>
             {person.role === "admin" ? "Admin" : "Staff"} at {org?.name ?? "an organisation"} · {person.email}
@@ -70,9 +70,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
               <dt>Added</dt>
               <dd>{formatDate(person.created_at)}</dd>
               <dt>Last active</dt>
-              <dd>{formatDateTime(seen.lastActiveAt)}</dd>
-              <dt>Last signed in</dt>
-              <dd>{formatDateTime(seen.lastSignInAt)}</dd>
+              <dd>{formatDateTime(lastActiveAt)}</dd>
             </dl>
           </div>
         </section>

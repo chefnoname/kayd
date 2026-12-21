@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { loadLastSeenMany } from "@/lib/last-active";
+import { loadLastActiveMany } from "@/lib/last-active";
 
 // Reads auth cookies on every request, so it must never be prerendered.
 export const dynamic = "force-dynamic";
@@ -67,9 +67,9 @@ export async function GET(request: NextRequest) {
 
   // staffRows is already limited to the caller's organisation, so only their
   // own people are looked up here.
-  let seen: Awaited<ReturnType<typeof loadLastSeenMany>>;
+  let lastActive: Awaited<ReturnType<typeof loadLastActiveMany>>;
   try {
-    seen = await loadLastSeenMany(adminClient, (staffRows ?? []).map((s) => s.id));
+    lastActive = await loadLastActiveMany(adminClient, (staffRows ?? []).map((s) => s.id));
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Failed to load last active times" },
@@ -80,7 +80,7 @@ export async function GET(request: NextRequest) {
   // Build lookup by user ID
   const authMap = new Map(authData.users.map((u) => [u.id, u]));
 
-  // Merge: name from raw_user_meta_data, last active and last sign-in times
+  // Merge: name from raw_user_meta_data, last active time from the database
   const users = (staffRows ?? []).map((s) => {
     const authUser = authMap.get(s.id);
     const meta = (authUser?.user_metadata ?? {}) as Record<string, unknown>;
@@ -92,8 +92,7 @@ export async function GET(request: NextRequest) {
       status: s.status ?? "active",
       invited_by: s.invited_by,
       created_at: s.created_at,
-      last_active_at: seen(s.id).lastActiveAt,
-      last_sign_in_at: seen(s.id).lastSignInAt,
+      last_active_at: lastActive(s.id),
     };
   });
 

@@ -60,7 +60,6 @@ export function UserManagementTable({
             <TableHead>Email</TableHead>
             <TableHead>Role</TableHead>
             <TableHead>Last active</TableHead>
-            <TableHead>Last signed in</TableHead>
             <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -74,13 +73,12 @@ export function UserManagementTable({
                 { width: "11rem", className: styles.email },
                 { shape: "pill", width: "3.5rem" },
                 { width: "6rem" },
-                { width: "6rem" },
                 { shape: "button", width: "12rem" },
               ]}
             />
           ) : users.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className={styles.empty}>
+              <TableCell colSpan={5} className={styles.empty}>
                 No users found
               </TableCell>
             </TableRow>
@@ -120,7 +118,6 @@ export function UserManagementTable({
                     </Badge>
                   </TableCell>
                   <TableCell>{formatDate(u.last_active_at)}</TableCell>
-                  <TableCell>{formatDate(u.last_sign_in_at)}</TableCell>
                   <TableCell>
                     <div className={styles.actions}>
                       {canToggle && (

@@ -3,7 +3,7 @@
  * have checked the Kayd staff member first.
  */
 import { createAdminClient } from "@/lib/supabase-admin";
-import { latest, loadLastSeenMany } from "@/lib/last-active";
+import { latest, loadLastActiveMany } from "@/lib/last-active";
 import {
   describeEvent,
   filterForType,
@@ -176,7 +176,7 @@ export async function loadOrganisations(): Promise<OrgSummary[]> {
     admin.from("regional_offices").select("organisation_id"),
   ]);
   if (orgs.error) throw new Error(orgs.error.message);
-  const seen = await loadLastSeenMany(admin, (people.data ?? []).map((p) => p.id));
+  const lastActive = await loadLastActiveMany(admin, (people.data ?? []).map((p) => p.id));
 
   return (orgs.data ?? []).map((o) => {
     const members = (people.data ?? []).filter((p) => p.organisation_id === o.id);
@@ -189,7 +189,7 @@ export async function loadOrganisations(): Promise<OrgSummary[]> {
       adminName: admin?.name ?? null,
       people: members.length,
       locations: (offices.data ?? []).filter((x) => x.organisation_id === o.id).length,
-      lastActivity: latest(members.map((p) => seen(p.id).lastActiveAt)),
+      lastActivity: latest(members.map((p) => lastActive(p.id))),
       renewsOn: o.renews_on,
       trialEndsOn: o.trial_ends_on,
       plan: o.plan,
