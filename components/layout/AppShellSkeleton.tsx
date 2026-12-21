@@ -1,15 +1,12 @@
 import Image from "next/image";
 import { Skeleton, SkeletonText } from "@/components/shared/Skeleton";
+import { NAV_GROUPS } from "./nav";
 import sidebarStyles from "./Sidebar.module.css";
 import headerStyles from "./AppHeader.module.css";
 
-// Same number of entries a staff member sees, so the strip does not reflow.
-// Roughly each label's length, fixed so the phone tab strip keeps them.
-const NAV_PLACEHOLDERS = ["5.5rem", "3.5rem", "7rem", "4.5rem", "6.5rem", "5rem", "5.5rem", "3.5rem"];
-
 /**
  * The sidebar while the app is starting: same box, logo and row heights as
- * <Sidebar>, with placeholders for the links.
+ * <Sidebar>, with placeholders for the links every role sees.
  */
 export function SidebarSkeleton() {
   return (
@@ -25,16 +22,26 @@ export function SidebarSkeleton() {
         />
       </span>
       <div className={sidebarStyles.nav}>
-        {NAV_PLACEHOLDERS.map((w, i) => (
-          <span
-            key={i}
-            className={`${sidebarStyles.link} ${sidebarStyles.placeholder}`}
-          >
-            <Skeleton width={18} height={18} radius="sm" />
-            <span className={sidebarStyles.label}>
-              <SkeletonText width={w} inline />
-            </span>
-          </span>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.id} className={sidebarStyles.group}>
+            {group.title && (
+              <span className={sidebarStyles.groupTitle}>{group.title}</span>
+            )}
+            {group.items
+              .filter((item) => !item.roles)
+              .map((item) => (
+                <span
+                  key={item.href}
+                  className={`${sidebarStyles.link} ${sidebarStyles.placeholder}`}
+                >
+                  <Skeleton width={18} height={18} radius="sm" />
+                  <span className={sidebarStyles.label}>
+                    {/* Roughly the label's length, so the phone strip keeps its size */}
+                    <SkeletonText width={`${item.label.length * 0.5}rem`} inline />
+                  </span>
+                </span>
+              ))}
+          </div>
         ))}
       </div>
     </aside>
