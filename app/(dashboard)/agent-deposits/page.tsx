@@ -36,9 +36,8 @@ function AgentDepositPageInner() {
   const { toast } = useToast();
 
   const [agents, setAgents] = useState<AgentDepositAgent[]>([]);
+  /** Today's send rate: agent deposits are converted at this one. */
   const [rate, setRate] = useState<number | null>(null);
-  const [sendRate, setSendRate] = useState<number | null>(null);
-  const [receiveRate, setReceiveRate] = useState<number | null>(null);
   const [rateDate, setRateDate] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -57,8 +56,7 @@ function AgentDepositPageInner() {
       setLoading(false);
       return;
     }
-    const [{ data: agentRows }, { data: rateRow }, { data: rateEntry }] =
-      await Promise.all([
+    const [{ data: agentRows }, { data: rateEntry }] = await Promise.all([
         supabase
           .from("agents")
           .select("id, code, name, city, balance_usd, status")
@@ -66,14 +64,8 @@ function AgentDepositPageInner() {
           .eq("status", "active")
           .order("name", { ascending: true }),
         supabase
-          .from("daily_rates")
-          .select("gbp_to_usd")
-          .eq("organisation_id", orgId)
-          .eq("date", today)
-          .maybeSingle(),
-        supabase
           .from("rate_entries")
-          .select("send_rate, receive_rate, date")
+          .select("send_rate, date")
           .eq("organisation_id", orgId)
           .eq("date", today)
           .order("created_at", { ascending: false })
@@ -90,9 +82,7 @@ function AgentDepositPageInner() {
         balance_usd: Number(r.balance_usd),
       }))
     );
-    setRate(rateRow ? Number(rateRow.gbp_to_usd) : null);
-    setSendRate(rateEntry ? Number(rateEntry.send_rate) : null);
-    setReceiveRate(rateEntry ? Number(rateEntry.receive_rate) : null);
+    setRate(rateEntry ? Number(rateEntry.send_rate) : null);
     setRateDate(rateEntry ? rateEntry.date : null);
     setLoading(false);
   }, [today]);
@@ -153,7 +143,7 @@ function AgentDepositPageInner() {
       date: today,
       amount_received_gbp: receivedGBP,
       rate_used: rate,
-      rate_type: "receive",
+      rate_type: "send",
       amount_usd_equivalent: calc.usdEquivalent,
       new_agent_balance_usd: calc.newBalance,
       receipt_number: form.receiptNumber.trim(),
@@ -205,7 +195,7 @@ function AgentDepositPageInner() {
     <div>
       <PageHeader
         title="Record Agent Deposit"
-        description="Log cash received from an agent. Today's rate is applied automatically."
+        description="Log cash received from an agent. Today's send rate is applied automatically."
       />
 
       <div className={styles.layout}>
@@ -232,8 +222,6 @@ function AgentDepositPageInner() {
             agent={selectedAgent}
             receivedGBP={receivedGBP}
             rate={rate}
-            sendRate={sendRate}
-            receiveRate={receiveRate}
             rateDate={rateDate}
             loading={loading}
           />

@@ -122,7 +122,7 @@ export function AgentDepositForm({
       {rateMissing && (
         <Alert variant="destructive">
           <AlertDescription>
-            Today's GBP→USD rate has not been set. Visit Daily Setup before
+            Today's send rate has not been entered. Enter today's rates before
             recording an agent deposit.
           </AlertDescription>
         </Alert>
