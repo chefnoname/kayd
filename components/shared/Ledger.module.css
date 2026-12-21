@@ -1,0 +1,207 @@
+/* Month ledgers (Expenses, Payouts): toolbar, stat cards, table, entry form. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.search {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .cards,
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cardLabel {
+  font-size: var(--kayd-font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--kayd-sand-text);
+  font-weight: var(--kayd-font-weight-semibold);
+}
+
+.cardValue {
+  font-size: var(--kayd-font-size-4xl);
+  font-weight: var(--kayd-font-weight-bold);
+  color: var(--kayd-night-shadow);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.negative {
+  color: var(--kayd-danger);
+}
+
+.hint {
+  margin: 0.25rem 0 0;
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-subtle);
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--kayd-border);
+  font-size: var(--kayd-font-size-md);
+}
+
+.line:last-child {
+  border-bottom: none;
+}
+
+.lineName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lineSource {
+  display: block;
+  font-size: var(--kayd-font-size-xs);
+  color: var(--kayd-text-subtle);
+}
+
+.lineAmount {
+  font-weight: var(--kayd-font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableCard {
+  background: var(--kayd-surface);
+  border: 1px solid var(--kayd-border);
+  border-radius: var(--kayd-radius-lg);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  min-width: 48rem;
+}
+
+.table th,
+.table td {
+  white-space: nowrap;
+}
+
+.wideTable {
+  min-width: 64rem;
+}
+
+.strong {
+  font-weight: var(--kayd-font-weight-semibold);
+  color: var(--kayd-night-shadow);
+}
+
+.truncate {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.actionsHead {
+  width: 1%;
+}
+
+.actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.empty {
+  text-align: center;
+  color: var(--kayd-text-subtle);
+  padding: 2.25rem 0;
+}
+
+/* ── Entry form ── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 540px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.select {
+  display: flex;
+  height: 2.25rem;
+  width: 100%;
+  border-radius: var(--kayd-radius-md);
+  border: 1px solid var(--kayd-border-strong);
+  background: transparent;
+  padding: 0.25rem 0.75rem;
+  font-size: var(--kayd-font-size-md);
+  line-height: 1.25rem;
+  color: inherit;
+  outline: none;
+}
+
+.select:focus {
+  border-color: var(--kayd-night);
+  box-shadow: var(--kayd-focus-ring);
+}
+
+.preview {
+  display: flex;
+  justify-content: space-between;
+  background: var(--kayd-sand-50);
+  border: 1px solid var(--kayd-sand-200);
+  border-radius: var(--kayd-radius-md);
+  padding: 0.75rem 0.9rem;
+  font-size: var(--kayd-font-size-md);
+  color: var(--kayd-night-shadow);
+}

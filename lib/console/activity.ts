@@ -54,6 +54,8 @@ const MONEY_TABLES = [
   "individual_deposit_movements",
   "collection_pickups",
   "cit_collections",
+  "payouts",
+  "expenses",
 ];
 
 /** Filter to apply to activity_log for a chosen type. */
@@ -122,6 +124,8 @@ const AMOUNT_FIELD: Record<string, [string, "GBP" | "USD"]> = {
   individual_deposit_movements: ["amount_usd", "USD"],
   collection_pickups: ["amount_gbp", "GBP"],
   cit_collections: ["amount_usd", "USD"],
+  payouts: ["amount_gbp", "GBP"],
+  expenses: ["amount_gbp", "GBP"],
 };
 
 const NOUN: Record<string, string> = {
@@ -130,6 +134,8 @@ const NOUN: Record<string, string> = {
   individual_deposit_movements: "Individual deposit release",
   collection_pickups: "Collection",
   cit_collections: "Cash-in-transit collection",
+  payouts: "Customer payout",
+  expenses: "Expenses entry",
   agents: "Agent",
   regional_offices: "Location",
   staff_users: "Person",
@@ -158,6 +164,11 @@ function subjectFor(
     }
     case "cit_collections":
       return row.branch_name ? `from ${str(row.branch_name)}` : "";
+    case "payouts":
+      return row.customer_name ? `to ${str(row.customer_name)}` : "";
+    // The category only: notes may name whose salary it is.
+    case "expenses":
+      return row.category ? `for ${str(row.category)}` : "";
     default:
       return "";
   }
@@ -205,7 +216,14 @@ export function describeEvent(
 
     if (row.action === "insert") {
       return {
-        label: "Deposit",
+        label:
+          table === "payouts"
+            ? "Payout"
+            : table === "expenses"
+              ? newD.direction === "in"
+                ? "Money in"
+                : "Money out"
+              : "Deposit",
         detail: join(`${noun} recorded`, subject),
         amount: showAmounts ? formatMoney(newD[field], currency) : null,
         tone: "money",

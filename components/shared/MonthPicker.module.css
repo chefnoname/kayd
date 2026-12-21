@@ -1,0 +1,12 @@
+.wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.label {
+  min-width: 9.5rem;
+  text-align: center;
+  font-weight: var(--kayd-font-weight-semibold);
+  color: var(--kayd-night-shadow);
+}

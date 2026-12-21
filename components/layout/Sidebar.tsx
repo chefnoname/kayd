@@ -15,6 +15,8 @@ import {
   Shield,
   UsersRound,
   UserCircle,
+  HandCoins,
+  Receipt,
 } from "lucide-react";
 import { useAtomValue } from "jotai";
 import { createClient } from "@/lib/supabase";
@@ -34,9 +36,11 @@ const nav: NavItem[] = [
   { href: "/agents", label: "Agents", icon: Users },
   { href: "/agent-deposits", label: "Agent Deposits", icon: Banknote },
   { href: "/deposits", label: "Deposits", icon: PiggyBank },
+  { href: "/payouts", label: "Payouts", icon: HandCoins },
   { href: "/cash-in-transit", label: "HQ Collections", icon: Truck },
   { href: "/locations", label: "Locations", icon: MapPin },
   { href: "/end-of-day", label: "End of Day", icon: CalendarCheck },
+  { href: "/expenses", label: "Expenses", icon: Receipt, roles: ["admin", "superadmin"] },
   { href: "/admin", label: "Admin", icon: Shield, roles: ["superadmin"] },
   { href: "/admin/team", label: "My Team", icon: UsersRound, roles: ["admin"] },
   { href: "/dashboard/profile", label: "Profile", icon: UserCircle },

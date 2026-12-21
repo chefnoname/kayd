@@ -33,6 +33,7 @@ import type { Agent } from "@/components/agents/types";
 import {
   computeRateProfitLoss,
   latestDepositRateByAgent,
+  type DepositRateRow,
 } from "@/components/agents/profitLoss";
 import { AgentImportQuestions } from "@/components/agents/AgentImportQuestions";
 import { importNoteOf } from "@/components/agents/importQuestions";
@@ -117,6 +118,19 @@ export default function AgentsPage() {
           .eq("organisation_id", orgId)
           .order("name", { ascending: true });
 
+      // pl_basis_rate comes with migration 026; without it, use rate_used alone.
+      const depositsQuery = (withBasis: boolean) =>
+        supabase
+          .from("agent_deposits")
+          .select(
+            withBasis
+              ? "agent_id, rate_used, pl_basis_rate, created_at"
+              : "agent_id, rate_used, created_at"
+          )
+          .eq("organisation_id", orgId)
+          .order("created_at", { ascending: false })
+          .returns<(DepositRateRow & { agent_id: string; created_at: string })[]>();
+
       const [
         agentsRes,
         { data: rateEntry },
@@ -135,11 +149,7 @@ export default function AgentsPage() {
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle(),
-        supabase
-          .from("agent_deposits")
-          .select("agent_id, rate_used, created_at")
-          .eq("organisation_id", orgId)
-          .order("created_at", { ascending: false }),
+        depositsQuery(true).then((res) => (res.error ? depositsQuery(false) : res)),
         // Today's stored P/L snapshots (migration 021). If the table is not there
         // yet the query errors and the day change is simply not shown.
         supabase

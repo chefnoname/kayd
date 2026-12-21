@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { depositBasisRate, type DepositRateRow } from "./profitLoss";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatLongDate, toDateString } from "@/lib/utils";
 import {
@@ -201,7 +202,7 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
         // starting rate for days before stored history began.
         supabase
           .from("agent_deposits")
-          .select("date, created_at, rate_used")
+          .select("*")
           .eq("organisation_id", orgId)
           .eq("agent_id", agent.id)
           .order("created_at", { ascending: false })
@@ -227,9 +228,9 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
       setSnapshots((snapRes.data ?? []).map(mapSnapshotRow));
       setRealised((realRes.data ?? []).map(mapRealisedRow));
       if (!depRes.error && !rateRes.error) {
-        const dep = depRes.data as { date: string; rate_used: number | string } | null;
+        const dep = depRes.data as (DepositRateRow & { date: string }) | null;
         setCsvSource({
-          lastDeposit: dep ? { date: dep.date, rate: Number(dep.rate_used) } : null,
+          lastDeposit: dep ? { date: dep.date, rate: depositBasisRate(dep) } : null,
           rateEntries: ((rateRes.data ?? []) as any[]).map((r) => ({
             date: r.date,
             createdAt: r.created_at,
@@ -366,8 +367,8 @@ export function AgentProfitLossHistory({ agent }: AgentProfitLossHistoryProps) {
             </Table>
           </div>
           <p className={styles.note}>
-            Daily P/L = £ × (that day&apos;s receive rate − rate on the last deposit)
-            <br />£ = $ owed ÷ rate on the last deposit
+            Daily P/L = £ × (that day&apos;s receive rate − receive rate at the last deposit)
+            <br />£ = $ owed ÷ receive rate at the last deposit
           </p>
         </>
       )}
