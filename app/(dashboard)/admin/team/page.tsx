@@ -50,6 +50,7 @@ export default function TeamPage() {
         status: (r.status ?? "active") as StaffUser["status"],
         invited_by: r.invited_by,
         created_at: r.created_at,
+        last_active_at: r.last_active_at,
         last_sign_in_at: r.last_sign_in_at,
       }))
     );

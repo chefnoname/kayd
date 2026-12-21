@@ -3,6 +3,7 @@
  * have checked the Kayd staff member first.
  */
 import { createAdminClient } from "@/lib/supabase-admin";
+import { latest, loadLastSeenMany } from "@/lib/last-active";
 import {
   describeEvent,
   filterForType,
@@ -171,19 +172,15 @@ export async function loadOrganisations(): Promise<OrgSummary[]> {
       .from("organisations")
       .select("id, name, status, created_at, renews_on, trial_ends_on, plan, price_gbp_monthly")
       .order("name"),
-    admin.from("staff_users").select("organisation_id, name, role, last_active_at"),
+    admin.from("staff_users").select("id, organisation_id, name, role"),
     admin.from("regional_offices").select("organisation_id"),
   ]);
   if (orgs.error) throw new Error(orgs.error.message);
+  const seen = await loadLastSeenMany(admin, (people.data ?? []).map((p) => p.id));
 
   return (orgs.data ?? []).map((o) => {
     const members = (people.data ?? []).filter((p) => p.organisation_id === o.id);
     const admin = members.find((p) => p.role === "admin");
-    const last = members
-      .map((p) => p.last_active_at as string | null)
-      .filter(Boolean)
-      .sort()
-      .pop() ?? null;
     return {
       id: o.id,
       name: o.name,
@@ -192,7 +189,7 @@ export async function loadOrganisations(): Promise<OrgSummary[]> {
       adminName: admin?.name ?? null,
       people: members.length,
       locations: (offices.data ?? []).filter((x) => x.organisation_id === o.id).length,
-      lastActivity: last,
+      lastActivity: latest(members.map((p) => seen(p.id).lastActiveAt)),
       renewsOn: o.renews_on,
       trialEndsOn: o.trial_ends_on,
       plan: o.plan,

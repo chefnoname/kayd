@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { loadLastSeen } from "@/lib/last-active";
 import { loadActivity } from "@/lib/console/queries";
 import { daysAgo, formatDate, formatDateTime } from "@/lib/console/format";
 import { PersonStatusPill } from "@/components/console/StatusPill";
@@ -17,18 +18,19 @@ export default async function PersonPage({ params }: { params: { id: string } })
 
   const { data: person } = await admin
     .from("staff_users")
-    .select("id, name, email, role, organisation_id, created_at, last_active_at, locked_at, locked_reason")
+    .select("id, name, email, role, organisation_id, created_at, locked_at, locked_reason")
     .eq("id", params.id)
     .maybeSingle();
   if (!person) notFound();
 
-  const [{ data: org }, activity] = await Promise.all([
+  const [{ data: org }, activity, seen] = await Promise.all([
     admin.from("organisations").select("id, name").eq("id", person.organisation_id).maybeSingle(),
     loadActivity(
       { org: person.organisation_id, person: person.id, type: null, from: null, to: null },
       false,
       15
     ),
+    loadLastSeen(admin, person.id),
   ]);
 
   return (
@@ -40,7 +42,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
         <div>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>{person.name}</h1>
-            <PersonStatusPill lockedAt={person.locked_at} inactiveDays={daysAgo(person.last_active_at)} />
+            <PersonStatusPill lockedAt={person.locked_at} inactiveDays={daysAgo(seen.lastActiveAt)} />
           </div>
           <p className={styles.lede}>
             {person.role === "admin" ? "Admin" : "Staff"} at {org?.name ?? "an organisation"} · {person.email}
@@ -67,8 +69,10 @@ export default async function PersonPage({ params }: { params: { id: string } })
               <dd>{person.role === "admin" ? "Admin" : "Staff"}</dd>
               <dt>Added</dt>
               <dd>{formatDate(person.created_at)}</dd>
-              <dt>Last sign-in</dt>
-              <dd>{formatDateTime(person.last_active_at)}</dd>
+              <dt>Last active</dt>
+              <dd>{formatDateTime(seen.lastActiveAt)}</dd>
+              <dt>Last signed in</dt>
+              <dd>{formatDateTime(seen.lastSignInAt)}</dd>
             </dl>
           </div>
         </section>

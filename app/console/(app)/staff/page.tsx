@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { loadLastSeenMany } from "@/lib/last-active";
 import { getConsoleStaff } from "@/lib/console/server";
 import { formatDate, formatDateTime } from "@/lib/console/format";
 import { InviteStaffForm, RemoveStaffButton } from "@/components/console/StaffAdmin";
@@ -18,14 +19,7 @@ export default async function StaffPage() {
     .order("removed_at", { ascending: true, nullsFirst: true })
     .order("name");
 
-  const ids = (staff ?? []).map((s) => s.id);
-  const lastSignIn: Record<string, string | null> = {};
-  await Promise.all(
-    ids.map(async (id) => {
-      const { data } = await admin.auth.admin.getUserById(id);
-      lastSignIn[id] = data.user?.last_sign_in_at ?? null;
-    })
-  );
+  const seen = await loadLastSeenMany(admin, (staff ?? []).map((s) => s.id));
 
   return (
     <>
@@ -46,7 +40,8 @@ export default async function StaffPage() {
               <thead>
                 <tr>
                   <th scope="col">Name</th>
-                  <th scope="col">Last sign-in</th>
+                  <th scope="col">Last active</th>
+                  <th scope="col">Last signed in</th>
                   <th scope="col"><span className={styles.muted}>Access</span></th>
                 </tr>
               </thead>
@@ -57,7 +52,8 @@ export default async function StaffPage() {
                       {s.name} {s.id === me.id && <span className={styles.pillInfo}>You</span>}
                       <div className={styles.sub}>{s.email}</div>
                     </td>
-                    <td>{formatDateTime(lastSignIn[s.id])}</td>
+                    <td>{formatDateTime(seen(s.id).lastActiveAt)}</td>
+                    <td>{formatDateTime(seen(s.id).lastSignInAt)}</td>
                     <td>
                       {s.removed_at ? (
                         <span className={styles.muted}>Removed {formatDate(s.removed_at)}</span>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { loadLastSeenMany } from "@/lib/last-active";
 
 // Reads auth cookies on every request, so it must never be prerendered.
 export const dynamic = "force-dynamic";
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: staffErr.message }, { status: 500 });
   }
 
-  // Fetch auth.users via service-role client for metadata + last_sign_in_at
+  // Fetch auth.users via service-role client for metadata
   const adminClient = createAdminClient();
   const { data: authData, error: authErr } =
     await adminClient.auth.admin.listUsers({ perPage: 1000 });
@@ -64,10 +65,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: authErr.message }, { status: 500 });
   }
 
+  // staffRows is already limited to the caller's organisation, so only their
+  // own people are looked up here.
+  let seen: Awaited<ReturnType<typeof loadLastSeenMany>>;
+  try {
+    seen = await loadLastSeenMany(adminClient, (staffRows ?? []).map((s) => s.id));
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Failed to load last active times" },
+      { status: 500 }
+    );
+  }
+
   // Build lookup by user ID
   const authMap = new Map(authData.users.map((u) => [u.id, u]));
 
-  // Merge: name from raw_user_meta_data, last_sign_in_at from auth.users
+  // Merge: name from raw_user_meta_data, last active and last sign-in times
   const users = (staffRows ?? []).map((s) => {
     const authUser = authMap.get(s.id);
     const meta = (authUser?.user_metadata ?? {}) as Record<string, unknown>;
@@ -79,7 +92,8 @@ export async function GET(request: NextRequest) {
       status: s.status ?? "active",
       invited_by: s.invited_by,
       created_at: s.created_at,
-      last_sign_in_at: authUser?.last_sign_in_at ?? null,
+      last_active_at: seen(s.id).lastActiveAt,
+      last_sign_in_at: seen(s.id).lastSignInAt,
     };
   });
 
