@@ -121,41 +121,6 @@ export function calculateAgentDeposit(
   };
 }
 
-export interface ReconciliationResult {
-  expectedClosingGBP: number;
-  formula: string;
-}
-
-/**
- * Compute the expected closing cash position for the day.
- *
- *   expected = opening + cashInSafe + collections - totalAgentDebt
- *
- * Returns a human-readable formula alongside the figure.
- */
-export function reconcileDay(
-  openingGBP: number,
-  cashInSafeGBP: number,
-  collectionsTodayGBP: number,
-  totalAgentDebtGBP: number
-): ReconciliationResult {
-  const expected =
-    Math.round(
-      (openingGBP + cashInSafeGBP + collectionsTodayGBP - totalAgentDebtGBP) *
-        100
-    ) / 100;
-
-  const formula = `${formatCurrency(openingGBP, "GBP")} + ${formatCurrency(
-    cashInSafeGBP,
-    "GBP"
-  )} + ${formatCurrency(collectionsTodayGBP, "GBP")} − ${formatCurrency(
-    totalAgentDebtGBP,
-    "GBP"
-  )} = ${formatCurrency(expected, "GBP")}`;
-
-  return { expectedClosingGBP: expected, formula };
-}
-
 export interface DiscrepancyResult {
   amount: number;
   hasDiscrepancy: boolean;

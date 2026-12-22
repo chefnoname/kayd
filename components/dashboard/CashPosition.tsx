@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLongDate } from "@/lib/utils";
+import { agentPosition } from "@/lib/cash-day";
 import { useMoney } from "@/lib/use-money";
 import { LoadingStatus, Skeleton, SkeletonText } from "@/components/shared/Skeleton";
 import { EditableStatCard } from "./EditableStatCard";
@@ -10,7 +10,7 @@ import statStyles from "./EditableStatCard.module.css";
 interface CashPositionProps {
   cashInSafeGBP: number;
   openingGBP: number;
-  yesterday: Date;
+  openingNote: string;
   collectedTodayGBP: number;
   /** Stored USD equivalents of today's deposits, shown in $ mode. */
   collectedTodayUSD: number;
@@ -36,7 +36,7 @@ function safeNote(
 export function CashPosition({
   cashInSafeGBP,
   openingGBP,
-  yesterday,
+  openingNote,
   collectedTodayGBP,
   collectedTodayUSD,
   depositsToday,
@@ -47,7 +47,8 @@ export function CashPosition({
   const money = useMoney();
   const formatGBP = (gbp: number) => money.format(gbp, "GBP");
   // Agent balances are stored in USD; the note shows the other currency.
-  const debtOther = money.secondary(agentDebtUSD, "USD");
+  const agents = agentPosition(agentDebtUSD);
+  const debtOther = money.secondary(agents.amount, "USD");
   return (
     <section className={styles.band} aria-label="Today's cash position">
       <div className={styles.lead}>
@@ -64,9 +65,7 @@ export function CashPosition({
       <div className={styles.cell}>
         <span className={styles.label}>Opening balance</span>
         <span className={styles.value}>{formatGBP(openingGBP)}</span>
-        <span className={styles.note}>
-          Carried from {formatLongDate(yesterday)}
-        </span>
+        <span className={styles.note}>{openingNote}</span>
       </div>
       <div className={styles.cell}>
         <span className={styles.label}>Collected today</span>
@@ -80,18 +79,20 @@ export function CashPosition({
         </span>
       </div>
       <div className={styles.cell}>
-        <span className={styles.label}>Agents owe</span>
+        <span className={styles.label}>{agents.label}</span>
         <span
           className={`${styles.value} ${agentDebtUSD > 0 ? styles.debt : ""}`}
         >
-          {money.format(agentDebtUSD, "USD")}
+          {money.format(agents.amount, "USD")}
         </span>
         <span className={styles.note}>
-          {owingAgents === 0
-            ? "No agent owes anything"
-            : `${debtOther ? `${debtOther} ` : ""}across ${owingAgents} agent${
-                owingAgents === 1 ? "" : "s"
-              }`}
+          {agents.inCredit
+            ? `${debtOther ? `${debtOther} ` : ""}paid in ahead of what they owe`
+            : owingAgents === 0
+              ? "No agent owes anything"
+              : `${debtOther ? `${debtOther} ` : ""}across ${owingAgents} agent${
+                  owingAgents === 1 ? "" : "s"
+                }`}
         </span>
       </div>
     </section>
