@@ -16,6 +16,12 @@ interface AgentSelectorProps {
   disabled?: boolean;
 }
 
+function balanceText(balance: number): string {
+  return balance < 0
+    ? `${formatCurrency(-balance, "USD")} in credit`
+    : `owes ${formatCurrency(balance, "USD")}`;
+}
+
 export function AgentSelector({
   agents,
   value,
@@ -62,7 +68,7 @@ export function AgentSelector({
         >
           <span className={selected ? styles.triggerValue : styles.placeholder}>
             {selected
-              ? `${selected.name}${selected.code ? ` (${selected.code})` : ""} — owes ${formatCurrency(selected.balance_usd, "USD")}`
+              ? `${selected.name}${selected.code ? ` (${selected.code})` : ""} — ${balanceText(selected.balance_usd)}`
               : "Select an agent…"}
           </span>
           <ChevronDown size={16} className={styles.chev} aria-hidden />
@@ -115,7 +121,7 @@ export function AgentSelector({
                         {a.code && <span className={styles.optCode}> {a.code}</span>}
                       </span>
                       <span className={styles.optMeta}>
-                        owes {formatCurrency(a.balance_usd, "USD")}
+                        {balanceText(a.balance_usd)}
                       </span>
                     </button>
                   </li>

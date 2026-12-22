@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { HelpCircle } from "lucide-react";
 import { formatCurrency, formatLongDate } from "@/lib/utils";
+import { formatAgentBalance } from "@/lib/cash-day";
 import { useMoney } from "@/lib/use-money";
 import type { Agent, AgentDepositRow } from "./types";
 import type { CustomColumn } from "./agentTableModel";
@@ -163,7 +164,7 @@ export function AgentDetailPanel({
         <div>
           <div className={styles.label}>Outstanding</div>
           <div className={styles.value}>
-            {money.format(agent.balance_usd, "USD")}
+            {formatAgentBalance(agent.balance_usd, (n) => money.format(n, "USD"))}
           </div>
         </div>
         <div>

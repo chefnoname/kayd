@@ -180,10 +180,9 @@ function AgentDepositPageInner() {
     // 3) Toast + 4) reset form
     toast({
       title: `${selectedAgent.name}'s balance updated`,
-      description: `${formatCurrency(
-        calc.isOverpayment ? 0 : calc.newBalance,
-        "USD"
-      )} remaining`,
+      description: `${formatCurrency(Math.abs(calc.newBalance), "USD")} ${
+        calc.isOverpayment ? "in credit" : "remaining"
+      }`,
     });
 
     setConfirmOpen(false);

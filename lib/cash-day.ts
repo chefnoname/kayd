@@ -121,6 +121,14 @@ export async function loadCashDay(
 }
 
 /**
+ * One agent's balance, never with a minus sign: an agent who has paid in more
+ * than they owed reads as "$250.00 credit".
+ */
+export function formatAgentBalance(balance: number, format: (amount: number) => string): string {
+  return balance < 0 ? `${format(-balance)} credit` : format(balance);
+}
+
+/**
  * How to describe the agents' combined balance. Balances go below zero when
  * agents have paid in more than they owed; that is money received, not a debt.
  */
