@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { agentPosition, buildCashDay, expectedClosing } from "@/lib/cash-day";
+import { agentPosition, buildCashDay, expectedClosing, formatAgentBalance } from "@/lib/cash-day";
 
 const m = (date: string, gbp: number, usd = 0) => ({ date, gbp, usd });
 const TODAY = "2026-12-22";
@@ -55,6 +55,13 @@ describe("End of Day cash", () => {
 });
 
 describe("agent balances", () => {
+  test("one agent's balance never shows a minus sign", () => {
+    const f = (n: number) => `$${n.toFixed(2)}`;
+    expect(formatAgentBalance(-250, f)).toBe("$250.00 credit");
+    expect(formatAgentBalance(250, f)).toBe("$250.00");
+    expect(formatAgentBalance(0, f)).toBe("$0.00");
+  });
+
   test("a balance below zero is money received, shown without a minus", () => {
     expect(agentPosition(-59639.65)).toEqual({
       label: "Agents in credit",
