@@ -29,7 +29,7 @@ export function SaleTable({
 }) {
   return (
     <div className={styles.tableCard}>
-      <Table className={`${styles.table} ${styles.wideTable}`}>
+      <Table className={styles.table}>
         <TableHeader>
           <TableRow>
             <TableHead>Sent to</TableHead>
