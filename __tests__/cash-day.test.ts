@@ -13,13 +13,13 @@ describe("End of Day cash", () => {
       m("2026-12-20", 1300),
       m(TODAY, 1900, 2360.75),
     ];
-    const day = buildCashDay(TODAY, null, collections, [m(TODAY, 1400, 1795.5)]);
+    const day = buildCashDay(TODAY, null, collections, [m(TODAY, 1400, 1795.5)], []);
     expect(day.openingGBP).toBe(44540);
     expect(day.collections).toEqual({ gbp: 1900, usd: 2360.75 });
     expect(day.payouts).toEqual({ gbp: 1400, usd: 1795.5 });
     expect(expectedClosing(day)).toEqual({
       expectedGBP: 45040,
-      formula: "£44,540.00 + £1,900.00 − £1,400.00 = £45,040.00",
+      formula: "£44,540.00 + £1,900.00 − £1,400.00 − £0.00 = £45,040.00",
     });
   });
 
@@ -28,14 +28,28 @@ describe("End of Day cash", () => {
       TODAY,
       { date: "2026-12-19", closingGBP: 500 },
       [m("2026-12-20", 100), m(TODAY, 50)],
-      [m("2026-12-21", 30.1)]
+      [m("2026-12-21", 30.1)],
+      []
     );
     expect(day.openingGBP).toBe(569.9);
     expect(expectedClosing(day).expectedGBP).toBe(619.9);
   });
 
+  test("sold pounds leave the office, today and before", () => {
+    const day = buildCashDay(
+      TODAY,
+      null,
+      [m("2026-12-20", 1000)],
+      [],
+      [m("2026-12-21", 400, 512), m(TODAY, 250.5, 320.64)]
+    );
+    expect(day.openingGBP).toBe(600);
+    expect(day.sales).toEqual({ gbp: 250.5, usd: 320.64 });
+    expect(expectedClosing(day).expectedGBP).toBe(349.5);
+  });
+
   test("more paid out than held shows as a shortfall", () => {
-    const day = buildCashDay(TODAY, null, [], [m(TODAY, 10)]);
+    const day = buildCashDay(TODAY, null, [], [m(TODAY, 10)], []);
     expect(expectedClosing(day).expectedGBP).toBe(-10);
   });
 });

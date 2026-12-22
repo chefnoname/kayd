@@ -55,6 +55,7 @@ const MONEY_TABLES = [
   "collection_pickups",
   "cit_collections",
   "payouts",
+  "sales",
   "expenses",
 ];
 
@@ -125,6 +126,7 @@ const AMOUNT_FIELD: Record<string, [string, "GBP" | "USD"]> = {
   collection_pickups: ["amount_gbp", "GBP"],
   cit_collections: ["amount_usd", "USD"],
   payouts: ["amount_gbp", "GBP"],
+  sales: ["amount_gbp", "GBP"],
   expenses: ["amount_gbp", "GBP"],
 };
 
@@ -135,6 +137,7 @@ const NOUN: Record<string, string> = {
   collection_pickups: "Collection",
   cit_collections: "Cash-in-transit collection",
   payouts: "Customer payout",
+  sales: "Sales transaction",
   expenses: "Expenses entry",
   agents: "Agent",
   regional_offices: "Location",
@@ -166,6 +169,8 @@ function subjectFor(
       return row.branch_name ? `from ${str(row.branch_name)}` : "";
     case "payouts":
       return row.customer_name ? `to ${str(row.customer_name)}` : "";
+    case "sales":
+      return row.sent_to ? `to ${str(row.sent_to)}` : "";
     // The category only: notes may name whose salary it is.
     case "expenses":
       return row.category ? `for ${str(row.category)}` : "";
@@ -219,11 +224,13 @@ export function describeEvent(
         label:
           table === "payouts"
             ? "Payout"
-            : table === "expenses"
-              ? newD.direction === "in"
-                ? "Money in"
-                : "Money out"
-              : "Deposit",
+            : table === "sales"
+              ? "Sale"
+              : table === "expenses"
+                ? newD.direction === "in"
+                  ? "Money in"
+                  : "Money out"
+                : "Deposit",
         detail: join(`${noun} recorded`, subject),
         amount: showAmounts ? formatMoney(newD[field], currency) : null,
         tone: "money",
