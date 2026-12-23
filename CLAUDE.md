@@ -36,6 +36,7 @@ components/
   layout/          — AppHeader, Sidebar (links and their groups live in nav.ts)
   locations/       — regional office management
   payouts/         — customer payouts, each with its own typed-in rate
+  sales/           — Sales Transactions: collected pounds sold on for dollars
   setup/           — daily rate input
   shared/          — cross-cutting (PageHeader, AccessDeniedToast, AuthBoundary)
   console/         — Kayd Console client components
@@ -48,7 +49,7 @@ lib/
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
 scripts/add-kayd-staff.mjs — creates the first Kayd staff account (npm run console:add-staff)
-supabase/migrations/ — numbered SQL migrations (001–027)
+supabase/migrations/ — numbered SQL migrations (001–029)
 styles/theme.css   — CSS custom properties for theming
 ```
 
@@ -57,7 +58,7 @@ styles/theme.css   — CSS custom properties for theming
 ### Key tables
 `organisations`, `staff_users`, `daily_rates`, `agents`, `settlements`,
 `individual_deposits`, `collection_pickups`, `regional_offices`, `daily_balances`,
-`expenses`, `payouts`
+`expenses`, `payouts`, `sales`
 
 ### Rates
 - `rate_entries` holds the day's send and receive rates. Agent deposits convert at the **send**
@@ -65,10 +66,10 @@ styles/theme.css   — CSS custom properties for theming
 - `agent_deposits.pl_basis_rate` keeps the day's receive rate on a send-rate deposit so Rate P/L
   stays like for like. The database fills it in; read `coalesce(pl_basis_rate, rate_used)`.
 - `payouts.rate` is typed in per payout and has nothing to do with the daily rates.
-  A payout is pounds out and dollars in.
+  A payout is pounds out and dollars in. `sales.rate` works the same way.
 
 ### End of Day
-- Expected closing counts real pounds only: opening + collections − payouts (`lib/cash-day.ts`).
+- Expected closing counts real pounds only: opening + collections − payouts − sales (`lib/cash-day.ts`).
   Opening is the last closed day's closing plus everything recorded since.
 - Agent balances are never part of that total. A negative `agents.balance_usd` means the agent
   has paid in more than they owed; show it as "Agents in credit" without a minus sign.

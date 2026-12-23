@@ -11,6 +11,7 @@ import {
   UserCircle,
   HandCoins,
   Receipt,
+  Send,
 } from "lucide-react";
 
 export type NavItem = {
@@ -40,6 +41,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/agent-deposits", label: "Agent Deposits", icon: Banknote },
       { href: "/deposits", label: "Deposits", icon: PiggyBank },
       { href: "/payouts", label: "Payouts", icon: HandCoins },
+      { href: "/sales", label: "Sales Transactions", icon: Send },
       { href: "/cash-in-transit", label: "HQ Collections", icon: Truck },
     ],
   },

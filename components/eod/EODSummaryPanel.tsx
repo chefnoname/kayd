@@ -58,6 +58,11 @@ export function EODSummaryPanel({
           value={money.format(day.payouts.gbp, "GBP", { known: { USD: day.payouts.usd } })}
           negative
         />
+        <Row
+          label="Sales today"
+          value={money.format(day.sales.gbp, "GBP", { known: { USD: day.sales.usd } })}
+          negative
+        />
         <div className={styles.divider} />
         <Row label="Expected closing" value={money.format(expectedGBP, "GBP")} strong />
         <p className={styles.formula}>
@@ -111,7 +116,7 @@ function Row({
 
 /** The summary card before today's balance has loaded: same rows. */
 export function EODSummaryPanelSkeleton() {
-  const rows = ["Opening balance", "Collections today", "Payouts today"];
+  const rows = ["Opening balance", "Collections today", "Payouts today", "Sales today"];
   return (
     <Card aria-busy>
       <CardHeader>
