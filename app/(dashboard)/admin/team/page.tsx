@@ -140,7 +140,6 @@ export default function TeamPage() {
           load();
         }}
         allowAdmin={false}
-        inviterId={currentUserId}
       />
     </div>
   );
