@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { email, name, role, invited_by } = body;
+  const { email, name, role } = body;
 
   if (!email || !name) {
     return NextResponse.json(
@@ -71,19 +71,31 @@ export async function POST(request: NextRequest) {
 
   const normalisedEmail = String(email).trim().toLowerCase();
 
-  // The trigger handle_new_user creates the staff_users row automatically
-  // when the invited user clicks their link. We only send the invite.
+  // Signup metadata can be written by anyone, so the organisation lives in a row
+  // only the server can add. handle_new_user finds it by id and uses it up.
+  const { data: invite, error: inviteRowError } = await admin
+    .from("staff_invites")
+    .insert({ organisation_id: callerOrgId, email: normalisedEmail, invited_by: user.id })
+    .select("id")
+    .single();
+
+  if (inviteRowError) {
+    return NextResponse.json(
+      { error: inviteRowError.message },
+      { status: 500 }
+    );
+  }
+
   const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(
     normalisedEmail,
     {
-      data: {
-        role: "staff",
-        organisation_id: callerOrgId,
-        invited_by: invited_by || user.id,
-      },
+      data: { invite_id: invite.id },
       redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || ""}/auth/callback`,
     }
   );
+
+  // Still there if the invite failed or only re-sent an earlier one.
+  await admin.from("staff_invites").delete().eq("id", invite.id);
 
   if (inviteError) {
     return NextResponse.json(
