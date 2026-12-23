@@ -8,7 +8,7 @@ export default function Loading() {
     <div className={styles.page}>
       <PageHeaderSkeleton
         title="Payouts"
-        description="Money paid out to customers, each at the rate your office set."
+        description="Pounds paid out to customers and the dollars that brings in, each at the rate your office set."
         actions={<SkeletonButton width="7rem" />}
       />
       <SkeletonText lines={6} />

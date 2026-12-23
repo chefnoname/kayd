@@ -109,15 +109,15 @@ export default function PayoutsPage() {
 
   const stats = [
     { label: "Payouts", value: shown && String(shown.length) },
-    { label: "Total in pounds", value: shown && formatGBP(sumMoney(shown.map((p) => p.amount_gbp))) },
-    { label: "Total in dollars", value: shown && formatUSD(sumMoney(shown.map((p) => p.amount_usd))) },
+    { label: "Pounds out", value: shown && formatGBP(sumMoney(shown.map((p) => p.amount_gbp))) },
+    { label: "Dollars in", value: shown && formatUSD(sumMoney(shown.map((p) => p.amount_usd))) },
   ];
 
   return (
     <div className={styles.page}>
       <PageHeader
         title="Payouts"
-        description="Money paid out to customers, each at the rate your office set."
+        description="Pounds paid out to customers and the dollars that brings in, each at the rate your office set."
         actions={
           <Button
             onClick={() => {

@@ -37,6 +37,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatLongDate } from "@/lib/utils";
+import { formatAgentBalance } from "@/lib/cash-day";
 import { useMoney } from "@/lib/use-money";
 import { AGENTS_PAGE_SIZE } from "@/lib/paginate";
 import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
@@ -120,7 +121,7 @@ const DEFAULT_WIDTHS: Record<string, number> = {
   name: 185,
   city: 120,
   company: 120,
-  owes: 120,
+  owes: 170,
   pl: 130,
   created: 140,
   status: 95,
@@ -181,7 +182,7 @@ function OwesCell(p: ICellRendererParams<GridRow, number>) {
   const balance = p.value ?? 0;
   return (
     <Badge variant={balanceVariant(balance)} className={balanceClass(balance)}>
-      {money.format(balance, "USD")}
+      {formatAgentBalance(balance, (n) => money.format(n, "USD"))}
     </Badge>
   );
 }

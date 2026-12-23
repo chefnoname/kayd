@@ -94,13 +94,13 @@ export function ConversionPreviewCard({
           strong
         />
         <Divider />
-        <Row label="Agent owes" value={formatCurrency(balance, "USD")} />
         <Row
-          label="Remaining after"
-          value={formatCurrency(
-            calc.isOverpayment ? 0 : calc.newBalance,
-            "USD"
-          )}
+          label={balance < 0 ? "Agent in credit" : "Agent owes"}
+          value={formatCurrency(Math.abs(balance), "USD")}
+        />
+        <Row
+          label={calc.isOverpayment ? "In credit after" : "Remaining after"}
+          value={formatCurrency(Math.abs(calc.newBalance), "USD")}
           strong
         />
 
@@ -110,7 +110,7 @@ export function ConversionPreviewCard({
             <span>This settles the account in full</span>
           </div>
         )}
-        {calc.isOverpayment && (
+        {calc.isOverpayment && balance >= 0 && (
           <div className={`${styles.alert} ${styles.warning}`}>
             <AlertTriangle size={16} />
             <span>

@@ -32,21 +32,18 @@ import {
 import { Skeleton } from "@/components/shared/Skeleton";
 import motion from "@/components/shared/motion.module.css";
 import type { DailyBalance } from "@/components/dashboard/types";
-import { toDateString } from "@/lib/utils";
+import { formatLongDate, toDateString } from "@/lib/utils";
+import { loadCashDay, type LastClosedDay } from "@/lib/cash-day";
 import styles from "./dashboard.module.css";
-
-function yesterdayDate(): Date {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  return d;
-}
 
 export default function DashboardPage() {
   const today = toDateString();
-  const yesterday = toDateString(yesterdayDate());
 
   const [rate, setRate] = useState<number | null>(null);
   const [balance, setBalance] = useState<DailyBalance | null>(null);
+  const [opening, setOpening] = useState<{ gbp: number; lastClosed: LastClosedDay | null } | null>(
+    null
+  );
   const [agentDebtUSD, setAgentDebtUSD] = useState<number>(0);
   const [owingAgents, setOwingAgents] = useState<number>(0);
   const [collectedToday, setCollectedToday] = useState<{
@@ -119,7 +116,12 @@ export default function DashboardPage() {
 
     setRate(todayRate);
 
-    // Today's DailyBalance — create if missing using yesterday's closing
+    // What the safe held this morning: the last closed day plus anything
+    // recorded since (the same figure End of Day opens with).
+    const cash = await loadCashDay(supabase, orgId, today);
+    if (cash.day) setOpening({ gbp: cash.day.openingGBP, lastClosed: cash.day.lastClosed });
+
+    // Today's DailyBalance — create if missing
     let { data: balanceRow } = await supabase
       .from("daily_balances")
       .select(
@@ -129,15 +131,8 @@ export default function DashboardPage() {
       .eq("date", today)
       .maybeSingle();
 
-    if (!balanceRow) {
-      const { data: prevRow } = await supabase
-        .from("daily_balances")
-        .select("closing_gbp")
-        .eq("organisation_id", orgId)
-        .eq("date", yesterday)
-        .maybeSingle();
-
-      const opening = prevRow ? Number(prevRow.closing_gbp) : 0;
+    if (!balanceRow && cash.day) {
+      const opening = cash.day.openingGBP;
 
       const { data: upserted } = await supabase
         .from("daily_balances")
@@ -246,7 +241,7 @@ export default function DashboardPage() {
     );
     setLoadingActivity(false);
 
-  }, [today, yesterday]);
+  }, [today]);
 
   useEffect(() => {
     load();
@@ -336,8 +331,12 @@ export default function DashboardPage() {
         <div className={motion.fade}>
         <CashPosition
           cashInSafeGBP={balance.cash_in_safe_gbp}
-          openingGBP={balance.opening_gbp}
-          yesterday={yesterdayDate()}
+          openingGBP={balance.is_closed || !opening ? balance.opening_gbp : opening.gbp}
+          openingNote={
+            opening?.lastClosed
+              ? `Last closed ${formatLongDate(new Date(opening.lastClosed.date))}, plus anything since`
+              : "Recorded before today, no day closed yet"
+          }
           collectedTodayGBP={collectedToday.totalGBP}
           collectedTodayUSD={collectedToday.totalUSD}
           depositsToday={collectedToday.count}

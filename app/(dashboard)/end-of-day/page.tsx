@@ -13,12 +13,8 @@ import { ReconciliationResult } from "@/components/eod/ReconciliationResult";
 import { CloseDayButton } from "@/components/eod/CloseDayButton";
 import { AlreadyClosedState } from "@/components/eod/AlreadyClosedState";
 import type { EODBalance } from "@/components/eod/types";
-import {
-  calculateDiscrepancy,
-  reconcileDay,
-  toDateString,
-  usdToGbp,
-} from "@/lib/utils";
+import { calculateDiscrepancy, toDateString, usdToGbp } from "@/lib/utils";
+import { expectedClosing, loadCashDay, type CashDay } from "@/lib/cash-day";
 import styles from "./eod.module.css";
 
 export default function EndOfDayPage() {
@@ -26,9 +22,7 @@ export default function EndOfDayPage() {
 
   const [balance, setBalance] = useState<EODBalance | null>(null);
   const [rate, setRate] = useState<number | null>(null);
-  const [collectionsGBP, setCollectionsGBP] = useState(0);
-  // Stored USD equivalents of today's deposits (display only, for $ mode).
-  const [collectionsUSD, setCollectionsUSD] = useState(0);
+  const [day, setDay] = useState<CashDay | null>(null);
   const [agentDebtGBP, setAgentDebtGBP] = useState(0);
   // Stored USD total, so $ mode shows the real figure instead of GBP × rate.
   const [agentDebtUSD, setAgentDebtUSD] = useState(0);
@@ -53,8 +47,8 @@ export default function EndOfDayPage() {
     const [
       { data: balanceRow, error: balanceErr },
       { data: rateRow },
-      { data: depositRows },
       { data: agentRows },
+      cash,
     ] = await Promise.all([
       supabase
         .from("daily_balances")
@@ -71,15 +65,11 @@ export default function EndOfDayPage() {
         .eq("date", today)
         .maybeSingle(),
       supabase
-        .from("agent_deposits")
-        .select("amount_received_gbp, amount_usd_equivalent")
-        .eq("organisation_id", orgId)
-        .eq("date", today),
-      supabase
         .from("agents")
         .select("balance_usd")
         .eq("organisation_id", orgId)
         .eq("status", "active"),
+      loadCashDay(supabase, orgId, today),
     ]);
 
     if (balanceErr) {
@@ -88,20 +78,15 @@ export default function EndOfDayPage() {
       return;
     }
 
+    // Never offer a day to close on figures that are missing something.
+    if (cash.error !== null) {
+      setError(cash.error);
+      setLoading(false);
+      return;
+    }
+
     const todayRate = rateRow ? Number(rateRow.gbp_to_usd) : null;
     setRate(todayRate);
-
-    const collections = (depositRows ?? []).reduce(
-      (sum: number, r: any) => sum + Number(r.amount_received_gbp),
-      0
-    );
-    setCollectionsGBP(collections);
-    setCollectionsUSD(
-      (depositRows ?? []).reduce(
-        (sum: number, r: any) => sum + Number(r.amount_usd_equivalent),
-        0
-      )
-    );
 
     const totalDebtUSD = (agentRows ?? []).reduce(
       (sum: number, r: any) => sum + Number(r.balance_usd),
@@ -109,6 +94,13 @@ export default function EndOfDayPage() {
     );
     setAgentDebtGBP(todayRate ? usdToGbp(totalDebtUSD, todayRate) : 0);
     setAgentDebtUSD(totalDebtUSD);
+
+    // A closed day keeps the opening balance it was closed with.
+    setDay(
+      balanceRow?.is_closed
+        ? { ...cash.day, openingGBP: Number(balanceRow.opening_gbp) }
+        : cash.day
+    );
 
     if (balanceRow) {
       const b: EODBalance = {
@@ -140,15 +132,7 @@ export default function EndOfDayPage() {
     load();
   }, [load]);
 
-  const reconciliation = useMemo(() => {
-    if (!balance) return null;
-    return reconcileDay(
-      balance.opening_gbp,
-      balance.cash_in_safe_gbp,
-      collectionsGBP,
-      agentDebtGBP
-    );
-  }, [balance, collectionsGBP, agentDebtGBP]);
+  const reconciliation = useMemo(() => (day ? expectedClosing(day) : null), [day]);
 
   const countedNumeric = counted === "" ? null : Number(counted);
   const validCount =
@@ -159,7 +143,7 @@ export default function EndOfDayPage() {
   const discrepancy =
     reconciliation && validCount
       ? calculateDiscrepancy(
-          reconciliation.expectedClosingGBP,
+          reconciliation.expectedGBP,
           countedNumeric as number
         )
       : null;
@@ -173,7 +157,7 @@ export default function EndOfDayPage() {
     (!reasonRequired || reason.trim().length > 0);
 
   async function closeDay() {
-    if (!balance || !reconciliation || !validCount) return;
+    if (!balance || !day || !reconciliation || !validCount) return;
     setSubmitting(true);
     setError(null);
 
@@ -201,7 +185,8 @@ export default function EndOfDayPage() {
       .from("daily_balances")
       .update({
         closing_gbp: countedNumeric,
-        collections_today_gbp: collectionsGBP,
+        opening_gbp: day.openingGBP,
+        collections_today_gbp: day.collections.gbp,
         total_agent_debt_gbp: agentDebtGBP,
         discrepancy: signedDiscrepancy,
         is_closed: true,
@@ -257,15 +242,12 @@ export default function EndOfDayPage() {
         />
       )}
 
-      {!loading && balance && reconciliation && (
+      {!loading && balance && day && reconciliation && (
         <EODSummaryPanel
-          openingGBP={balance.opening_gbp}
-          cashInSafeGBP={balance.cash_in_safe_gbp}
-          collectionsGBP={collectionsGBP}
-          collectionsUSD={collectionsUSD}
+          day={day}
           agentDebtGBP={agentDebtGBP}
           agentDebtUSD={agentDebtUSD}
-          expectedGBP={reconciliation.expectedClosingGBP}
+          expectedGBP={reconciliation.expectedGBP}
           formula={reconciliation.formula}
         />
       )}
@@ -275,8 +257,8 @@ export default function EndOfDayPage() {
           {!rate && (
             <Alert variant="destructive">
               <AlertDescription>
-                Today's GBP→USD rate is not set. Agent debt is being treated as
-                £0 — set the rate in Daily Setup before closing.
+                Today's GBP→USD rate is not set, so the agent balance can't be shown
+                in pounds. Set the rate in Daily Setup before closing.
               </AlertDescription>
             </Alert>
           )}
@@ -288,7 +270,7 @@ export default function EndOfDayPage() {
               disabled={submitting}
             />
             <ReconciliationResult
-              expectedGBP={reconciliation.expectedClosingGBP}
+              expectedGBP={reconciliation.expectedGBP}
               actualGBP={validCount ? (countedNumeric as number) : null}
               reason={reason}
               onReasonChange={setReason}
@@ -299,7 +281,7 @@ export default function EndOfDayPage() {
           <CloseDayButton
             disabled={!canClose || submitting}
             submitting={submitting}
-            expectedGBP={reconciliation.expectedClosingGBP}
+            expectedGBP={reconciliation.expectedGBP}
             actualGBP={validCount ? (countedNumeric as number) : 0}
             discrepancyAmount={discrepancy?.amount ?? 0}
             discrepancyDirection={discrepancy?.direction ?? "balanced"}

@@ -239,8 +239,9 @@ export function PayoutModal({
             <div className={styles.preview}>
               <span>At this rate</span>
               <strong>
-                {formatCurrency(Number(amount), currency)} ={" "}
-                {formatCurrency(other.amount, other.currency)}
+                {currency === "GBP"
+                  ? `${formatCurrency(Number(amount), "GBP")} out, ${formatCurrency(other.amount, "USD")} in`
+                  : `${formatCurrency(other.amount, "GBP")} out, ${formatCurrency(Number(amount), "USD")} in`}
               </strong>
             </div>
           )}
