@@ -46,7 +46,7 @@ export default function ConsoleSetPasswordPage() {
           <span className={styles.brandName}>Kayd</span>
           <span className={styles.brandTag}>Console</span>
         </div>
-        <p className={styles.dialogText}>Choose a password for your Kayd staff account.</p>
+        <p className={styles.dialogText}>Choose a password for your Kayd Console login. Use at least 12 characters.</p>
         <label className={styles.field}>
           New password
           <input

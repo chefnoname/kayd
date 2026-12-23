@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getCaller, logMasterChange } from "@/lib/caller";
 
 /** Verify the caller is authenticated and return their org + role. */
 async function getCallerContext(request: NextRequest) {
@@ -17,24 +18,9 @@ async function getCallerContext(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  const { data: staffRow } = await supabase
-    .from("staff_users")
-    .select("role, organisation_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!staffRow?.organisation_id) return null;
-
-  return {
-    orgId: staffRow.organisation_id as string,
-    role: (staffRow.role as string) ?? "staff",
-  };
+  const caller = await getCaller(supabase);
+  if (!caller?.organisationId) return null;
+  return { ...caller, orgId: caller.organisationId };
 }
 
 /**
@@ -103,6 +89,8 @@ export async function PATCH(request: NextRequest) {
       { status: 400 }
     );
   }
+
+  await logMasterChange(ctx, { action: "edited_bank_details" });
 
   const admin = createAdminClient();
   const { data: updated, error } = await admin

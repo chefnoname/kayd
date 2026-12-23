@@ -6,6 +6,7 @@ import { getOrganisationId } from "@/lib/org";
 import Link from "next/link";
 import { Banknote } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { useMasterAccess } from "@/components/shared/MasterAccessProvider";
 import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Pill } from "@/components/shared/Pill";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ import motion from "@/components/shared/motion.module.css";
 import type { DailyBalance } from "@/components/dashboard/types";
 import { formatLongDate, toDateString } from "@/lib/utils";
 import { loadCashDay, type LastClosedDay } from "@/lib/cash-day";
+import { newDay, startDay, UNSAVED_DAY } from "@/lib/daily-balance";
 import styles from "./dashboard.module.css";
 
 export default function DashboardPage() {
@@ -62,6 +64,8 @@ export default function DashboardPage() {
     account_number: string | null;
   }>({ bank_name: null, sort_code: null, account_number: null });
 
+  const viewing = useMasterAccess() !== null;
+
   const load = useCallback(async () => {
     const supabase = createClient();
     const fetchedOrgId = await getOrganisationId();
@@ -83,6 +87,7 @@ export default function DashboardPage() {
         .eq("id", user.id)
         .maybeSingle();
       if (staffRow) setUserRole(staffRow.role);
+      else if (viewing) setUserRole("admin");
     }
 
     // Fetch bank details via the server route (uses admin client, bypasses RLS)
@@ -105,8 +110,9 @@ export default function DashboardPage() {
       .maybeSingle();
     let todayRate = rateRow ? Number(rateRow.gbp_to_usd) : null;
 
-    // Auto-seed rate for new orgs that joined after today's cron run
-    if (!todayRate) {
+    // Auto-seed rate for new orgs that joined after today's cron run. Not for
+    // Kayd's master account: looking at a client must not change their records.
+    if (!todayRate && !viewing) {
       const seedRes = await fetch("/api/rates/seed", { method: "POST" }).catch(() => null);
       if (seedRes?.ok) {
         const seedData = await seedRes.json();
@@ -121,7 +127,8 @@ export default function DashboardPage() {
     const cash = await loadCashDay(supabase, orgId, today);
     if (cash.day) setOpening({ gbp: cash.day.openingGBP, lastClosed: cash.day.lastClosed });
 
-    // Today's DailyBalance — create if missing
+    // Today's DailyBalance — create if missing (the master account only shows
+    // it, and patchBalance creates it if they change something)
     let { data: balanceRow } = await supabase
       .from("daily_balances")
       .select(
@@ -131,7 +138,7 @@ export default function DashboardPage() {
       .eq("date", today)
       .maybeSingle();
 
-    if (!balanceRow && cash.day) {
+    if (!balanceRow && cash.day && !viewing) {
       const opening = cash.day.openingGBP;
 
       const { data: upserted } = await supabase
@@ -165,6 +172,18 @@ export default function DashboardPage() {
           .maybeSingle();
         balanceRow = existing ?? null;
       }
+    }
+
+    if (!balanceRow && cash.day && viewing) {
+      balanceRow = {
+        id: UNSAVED_DAY,
+        ...newDay(today, cash.day.openingGBP),
+        system_limit_usd: 0,
+        total_agent_debt_gbp: 0,
+        collections_today_gbp: 0,
+        is_closed: false,
+        discrepancy: 0,
+      };
     }
 
     if (balanceRow) {
@@ -241,7 +260,7 @@ export default function DashboardPage() {
     );
     setLoadingActivity(false);
 
-  }, [today]);
+  }, [today, viewing]);
 
   useEffect(() => {
     load();
@@ -262,13 +281,17 @@ export default function DashboardPage() {
     const supabase = createClient();
     const orgId = await getOrganisationId();
     if (!orgId) return;
+    const id =
+      balance.id === UNSAVED_DAY
+        ? await startDay(supabase, orgId, balance.date, balance.opening_gbp)
+        : balance.id;
     const { error } = await supabase
       .from("daily_balances")
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq("organisation_id", orgId)
-      .eq("id", balance.id);
+      .eq("id", id);
     if (error) throw error;
-    setBalance({ ...balance, ...patch });
+    setBalance({ ...balance, ...patch, id });
   }
 
   const longDate = new Intl.DateTimeFormat("en-GB", {

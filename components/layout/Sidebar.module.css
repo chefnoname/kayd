@@ -6,9 +6,9 @@
   border-right: 1px solid var(--kayd-border);
   padding: var(--kayd-space-5) var(--kayd-space-3);
   position: sticky;
-  top: 0;
+  top: var(--kayd-banner-height, 0px);
   align-self: start;
-  height: 100vh;
+  height: calc(100vh - var(--kayd-banner-height, 0px));
   box-sizing: border-box;
   overflow-y: auto;
 }
@@ -138,7 +138,7 @@
   /* Mobile: labelled, horizontally scrollable tab strip pinned under the header */
   .sidebar {
     position: sticky;
-    top: 0;
+    top: var(--kayd-banner-height, 0px);
     z-index: 20;
     align-self: stretch;
     height: auto;

@@ -48,7 +48,7 @@ lib/
   session-reset.ts — resetToPath(): hard reload that drops all cached client state
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
-scripts/add-kayd-staff.mjs — creates the first Kayd staff account (npm run console:add-staff)
+scripts/add-kayd-staff.mjs — creates a Kayd staff account (npm run console:add-staff); then run kayd_set_master
 supabase/migrations/ — numbered SQL migrations (001–031)
 styles/theme.css   — CSS custom properties for theming
 ```
@@ -96,18 +96,30 @@ styles/theme.css   — CSS custom properties for theming
 - `superadmin` — legacy, grants access to `/admin` root
 
 ## Kayd Console (internal admin)
-- For Kayd staff only. Kayd staff are NOT client staff: they have `app_metadata.kayd_staff = true`
+- For Kayd only, with one login: the master account. Any other `kayd_staff` row is refused once a
+  master is chosen. Kayd staff are NOT client staff: they have `app_metadata.kayd_staff = true`
   (only the service role can set it), a row in `kayd_staff`, and no organisation.
   `handle_new_user()` skips them. Staff are checked server-side on every page and API call.
 - `CONSOLE_HOST` (e.g. `console.kayd.live`): when set, `/console` only answers on that host and
   is 404 everywhere else. Unset locally, so use `localhost:3000/console`.
 - Money amounts are hidden by default. "Show amounts" needs a written reason, lasts 15 minutes,
   and is a `kayd_access_log` row with `expires_at`.
+- One **master account** (`kayd_staff.is_master`, unique index; set with
+  `select kayd_set_master('email')`) can open any organisation from its console page and work in the
+  normal app as that client's admin. Opening writes an `opened_account` row to `kayd_access_log`, and
+  `kayd_master_access()` reads that row, so there is no access without a log line. It ends on
+  "Close account" or after 8 hours. `current_org_id()` / `current_user_role()` answer for it.
+- Opening a client must not change their records. The dashboard creates the day's balance and rate for
+  client logins only; the master gets an unsaved day (`lib/daily-balance.ts`) until they edit it.
+- The master has no `staff_users` row: client code gets its org from `getOrganisationId()` and its
+  role from `useMasterAccess()`; API routes use `getCaller()` and must call `logMasterChange()`
+  before a service-role write. New data tables need the `log_kayd_change` trigger (see 030), and a
+  column that references `staff_users` needs `clear_kayd_staff_ref`.
 - Locking a person or suspending an org makes `current_org_id()` return NULL for them, so RLS
   hides everything; middleware signs them out via `my_account_state()`.
 - `activity_log` and `kayd_access_log` are append-only (triggers reject update/delete/truncate).
   `activity_log` is filled by the `log_activity()` trigger on money and setup tables.
-  Client admins can read their org's `kayd_access_log` rows (shown on /admin/team).
+  Both are Kayd's own records: clients can't read either.
 - Exceptions to the organisation_id rule: `kayd_staff` has none (platform-level), and the two log
   tables keep `organisation_id` without a foreign key so history outlives a deleted org.
 

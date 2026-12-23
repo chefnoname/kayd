@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getCaller, logMasterChange } from "@/lib/caller";
 
 export async function POST(request: NextRequest) {
   const supabase = createServerClient(
@@ -16,22 +17,14 @@ export async function POST(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const caller = await getCaller(supabase);
 
-  if (!user) {
+  if (!caller) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: staffUser } = await supabase
-    .from("staff_users")
-    .select("role, organisation_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const callerRole = staffUser?.role ?? "staff";
-  const callerOrgId = (staffUser?.organisation_id as string | null) ?? null;
+  const callerRole = caller.role;
+  const callerOrgId = caller.organisationId;
   if (callerRole !== "superadmin" && callerRole !== "admin") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -52,7 +45,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (userId === user.id) {
+  if (userId === caller.userId) {
     return NextResponse.json(
       { error: "Cannot deactivate yourself." },
       { status: 400 }
@@ -65,7 +58,7 @@ export async function POST(request: NextRequest) {
   // them in auth (which is a cross-table side effect not covered by RLS).
   const { data: target } = await admin
     .from("staff_users")
-    .select("id")
+    .select("id, name")
     .eq("id", userId)
     .eq("organisation_id", callerOrgId)
     .maybeSingle();
@@ -76,6 +69,8 @@ export async function POST(request: NextRequest) {
       { status: 404 }
     );
   }
+
+  await logMasterChange(caller, { action: "deactivated", targetUserId: target.id, targetName: target.name });
 
   // Ban the user in auth (prevents login + revokes existing sessions)
   const { error: banError } = await admin.auth.admin.updateUserById(

@@ -19,6 +19,8 @@ import {
 import { daysSince, getLocationStatus, toDateString } from "@/lib/utils";
 import { HighBalanceWarningDialog } from "@/components/shared/HighBalanceWarningDialog";
 import { UNCOLLECTED_BALANCE_THRESHOLD, RATE_REFRESH_INTERVAL_MS } from "@/lib/constants";
+import { useMasterAccess } from "@/components/shared/MasterAccessProvider";
+import { consoleAction } from "@/components/console/consoleApi";
 import { useRateGate } from "@/components/shared/RateGateProvider";
 import { useAtom } from "jotai";
 import { useSetAtom } from "jotai";
@@ -36,6 +38,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const setAttention = useSetAtom(attentionAtom);
   const { gateCleared } = useRateGate();
+  const viewing = useMasterAccess() !== null;
   const [rates, setRates] = useAtom(rateAtom);
 
   const [name, setName] = useState<string>("");
@@ -192,8 +195,11 @@ export function AppHeader() {
     // Clear session flags so modals fire again on next login.
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem("rateGateCleared");
+    // Kayd's master account: log that the client's account was closed. If this
+    // fails, access still ends by itself when the time runs out.
+    if (viewing) await consoleAction("close_account").catch(() => undefined);
     await supabase.auth.signOut();
-    resetToPath("/login");
+    resetToPath(viewing ? "/console/login" : "/login");
   }
 
   const initials = name
@@ -270,10 +276,14 @@ export function AppHeader() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>{name || email || "My account"}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link href="/dashboard/profile">Profile</Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {!viewing && (
+              <>
+                <DropdownMenuItem asChild>
+                  <Link href="/dashboard/profile">Profile</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem onSelect={onLogout} className={styles.logoutItem}>
               Log out
             </DropdownMenuItem>

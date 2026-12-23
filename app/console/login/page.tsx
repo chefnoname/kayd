@@ -2,12 +2,13 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase";
+import { createClient, requestPasswordLink } from "@/lib/supabase";
 import { resetToPath } from "@/lib/session-reset";
 import { Button } from "@/components/ui/button";
 import styles from "../console.module.css";
 
 const NOT_STAFF = "This account is not a Kayd staff account.";
+const LINK_USED = "This link has expired or was already used. Use \"Forgot password?\" to get a new one.";
 
 function ConsoleLogin() {
   const searchParams = useSearchParams();
@@ -15,6 +16,7 @@ function ConsoleLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(
     searchParams.get("denied") ? NOT_STAFF : null
   );
@@ -32,12 +34,16 @@ function ConsoleLogin() {
     const hash = window.location.hash.substring(1);
     if (!hash) return;
     const params = new URLSearchParams(hash);
+    if (params.get("error")) {
+      setError(LINK_USED);
+      return;
+    }
     const access_token = params.get("access_token");
     const refresh_token = params.get("refresh_token");
     if (!access_token || !refresh_token) return;
     supabase.auth.setSession({ access_token, refresh_token }).then(({ error: e }) => {
       if (e) {
-        setError("This link has expired or was already used. Ask another Kayd staff member to resend it.");
+        setError(LINK_USED);
         return;
       }
       resetToPath("/console/set-password");
@@ -49,6 +55,7 @@ function ConsoleLogin() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setNotice(null);
     await supabase.auth.signOut({ scope: "local" });
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) {
@@ -68,6 +75,23 @@ function ConsoleLogin() {
       return;
     }
     resetToPath("/console");
+  }
+
+  async function onForgot() {
+    setError(null);
+    setNotice(null);
+    const address = email.trim();
+    if (!address) return setError("Type your email first.");
+    setBusy(true);
+    try {
+      await requestPasswordLink(address, `${window.location.origin}/console/login`);
+      // The same words whether or not the account exists.
+      setNotice(`If ${address} has a Kayd login, a link to choose a password is on its way.`);
+    } catch (e) {
+      setError((e as { message?: string }).message ?? "Couldn't send the email. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -105,8 +129,16 @@ function ConsoleLogin() {
             {error}
           </p>
         )}
+        {notice && (
+          <p role="status" className={styles.dialogText}>
+            {notice}
+          </p>
+        )}
         <Button type="submit" disabled={busy} className={styles.fullWidth}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? "Please wait…" : "Sign in"}
+        </Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={onForgot} className={styles.fullWidth}>
+          Forgot password?
         </Button>
       </form>
     </div>

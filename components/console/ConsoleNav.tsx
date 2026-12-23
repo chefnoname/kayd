@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Building2, CalendarDays, ShieldCheck } from "lucide-react";
+import { Activity, Building2, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase";
 import { resetToPath } from "@/lib/session-reset";
 import styles from "@/app/console/console.module.css";
@@ -11,7 +11,6 @@ const LINKS = [
   { href: "/console", label: "Organisations", icon: Building2, match: ["/console", "/console/organisations", "/console/people"] },
   { href: "/console/activity", label: "Activity log", icon: Activity, match: ["/console/activity"] },
   { href: "/console/subscriptions", label: "Subscriptions", icon: CalendarDays, match: ["/console/subscriptions"], later: true },
-  { href: "/console/staff", label: "Kayd staff", icon: ShieldCheck, match: ["/console/staff"] },
 ];
 
 function isActive(pathname: string, match: string[]): boolean {

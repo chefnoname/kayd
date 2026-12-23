@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase";
+import { isKaydStaff, loadMasterAccess } from "@/lib/master-access";
 
 /**
  * Cache the current user's organisation_id for the lifetime of the page.
@@ -36,7 +37,9 @@ export async function getOrganisationId(): Promise<string | null> {
     .eq("id", user.id)
     .maybeSingle();
 
-  const orgId = (data?.organisation_id as string | null) ?? null;
+  let orgId = (data?.organisation_id as string | null) ?? null;
+  // Kayd's master account has no staff row: use the client account it has open.
+  if (!orgId && isKaydStaff(user)) orgId = (await loadMasterAccess(supabase))?.organisationId ?? null;
   cache = { userId: user.id, orgId };
   return orgId;
 }

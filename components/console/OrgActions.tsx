@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { ReasonDialog } from "./ReasonDialog";
 import { consoleAction } from "./consoleApi";
+import { resetToPath } from "@/lib/session-reset";
 import styles from "@/app/console/console.module.css";
 
 export function OrgActions({
@@ -13,17 +14,32 @@ export function OrgActions({
   name,
   suspended,
   people,
+  canOpen,
 }: {
   organisationId: string;
   name: string;
   suspended: boolean;
   people: number;
+  /** Only the master account can open a client's account. */
+  canOpen: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function openAccount() {
+    setBusy(true);
+    setError(null);
+    try {
+      await consoleAction("open_account", { organisationId });
+      resetToPath("/dashboard");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setBusy(false);
+    }
+  }
 
   async function reactivate() {
     setBusy(true);
@@ -46,6 +62,11 @@ export function OrgActions({
           {error}
         </p>
       )}
+      {canOpen && (
+        <Button onClick={openAccount} disabled={busy}>
+          Open account
+        </Button>
+      )}
       {suspended ? (
         <Button variant="outline" onClick={reactivate} disabled={busy}>
           Reactivate
@@ -59,7 +80,7 @@ export function OrgActions({
         open={open}
         onOpenChange={setOpen}
         title={`Suspend ${name}?`}
-        description={`All ${people} ${people === 1 ? "person is" : "people are"} signed out and can't sign in until you reactivate the organisation. Their data is kept. The client's admin will see this in their Kayd access list.`}
+        description={`All ${people} ${people === 1 ? "person is" : "people are"} signed out and can't sign in until you reactivate the organisation. Their data is kept.`}
         placeholder="e.g. Unpaid since 1 Nov, client told on 20 Nov"
         confirmLabel="Suspend organisation"
         destructive

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getCaller, logMasterChange } from "@/lib/caller";
 
 /**
  * Rate Gate API
@@ -25,21 +26,9 @@ async function getAuthContext() {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) return null;
-
-  const { data: staffRow } = await supabase
-    .from("staff_users")
-    .select("organisation_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!staffRow?.organisation_id) return null;
-
-  return { userId: user.id, orgId: staffRow.organisation_id };
+  const caller = await getCaller(supabase);
+  if (!caller?.organisationId) return null;
+  return { ...caller, orgId: caller.organisationId };
 }
 
 function todayUTC(): string {
@@ -107,6 +96,8 @@ export async function POST(request: Request) {
 
   const admin = createAdminClient();
   const today = todayUTC();
+
+  await logMasterChange(ctx, { action: "set_rates" });
 
   // 1. Insert audit-trail entry
   const { error: insertErr } = await admin.from("rate_entries").insert({

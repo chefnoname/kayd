@@ -19,7 +19,7 @@ export function BreakGlass({ organisationId, orgName }: { organisationId: string
         open={open}
         onOpenChange={setOpen}
         title={`Show amounts for ${orgName}?`}
-        description="Amounts stay visible to you for 15 minutes. Your name, the time and your reason are logged, and the client's admin sees them in their Kayd access list."
+        description="Amounts stay visible to you for 15 minutes. The time and your reason are logged."
         placeholder="e.g. Client asked us to check a disputed deposit from 24 Nov"
         confirmLabel="Show amounts"
         minLength={10}

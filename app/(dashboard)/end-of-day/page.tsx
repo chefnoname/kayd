@@ -15,6 +15,8 @@ import { AlreadyClosedState } from "@/components/eod/AlreadyClosedState";
 import type { EODBalance } from "@/components/eod/types";
 import { calculateDiscrepancy, toDateString, usdToGbp } from "@/lib/utils";
 import { expectedClosing, loadCashDay, type CashDay } from "@/lib/cash-day";
+import { newDay, startDay, UNSAVED_DAY } from "@/lib/daily-balance";
+import { useMasterAccess } from "@/components/shared/MasterAccessProvider";
 import styles from "./eod.module.css";
 
 export default function EndOfDayPage() {
@@ -32,6 +34,7 @@ export default function EndOfDayPage() {
   const [counted, setCounted] = useState("");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const viewing = useMasterAccess() !== null;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -121,12 +124,24 @@ export default function EndOfDayPage() {
         setCounted(String(b.closing_gbp));
         setReason(b.notes ?? "");
       }
+    } else if (viewing) {
+      // Kayd's master account sees the day without creating it; closing it does.
+      setBalance({
+        id: UNSAVED_DAY,
+        ...newDay(today, cash.day.openingGBP),
+        collections_today_gbp: 0,
+        total_agent_debt_gbp: 0,
+        discrepancy: 0,
+        is_closed: false,
+        notes: null,
+        closed_at: null,
+      });
     } else {
       setBalance(null);
     }
 
     setLoading(false);
-  }, [today]);
+  }, [today, viewing]);
 
   useEffect(() => {
     load();
@@ -181,6 +196,17 @@ export default function EndOfDayPage() {
           : 0
       : 0;
 
+    let id = balance.id;
+    if (id === UNSAVED_DAY) {
+      try {
+        id = await startDay(supabase, orgId, today, day.openingGBP);
+      } catch (e) {
+        setSubmitting(false);
+        setError((e as { message?: string }).message ?? "Couldn't start today's balance.");
+        return;
+      }
+    }
+
     const { error: updateError } = await supabase
       .from("daily_balances")
       .update({
@@ -196,7 +222,7 @@ export default function EndOfDayPage() {
         updated_at: new Date().toISOString(),
       })
       .eq("organisation_id", orgId)
-      .eq("id", balance.id);
+      .eq("id", id);
 
     setSubmitting(false);
 
