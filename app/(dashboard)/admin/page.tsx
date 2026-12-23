@@ -133,7 +133,6 @@ export default function AdminPage() {
         onOpenChange={setInviteOpen}
         onInvited={load}
         allowAdmin={true}
-        inviterId={currentUserId}
       />
     </div>
   );

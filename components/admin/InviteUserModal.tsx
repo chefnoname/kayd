@@ -23,7 +23,6 @@ interface InviteUserModalProps {
   /** Whether to allow selecting 'admin' role (superadmin only) */
   allowAdmin?: boolean;
   /** Current user's ID — passed as invited_by metadata */
-  inviterId: string;
 }
 
 export function InviteUserModal({
@@ -31,7 +30,6 @@ export function InviteUserModal({
   onOpenChange,
   onInvited,
   allowAdmin = false,
-  inviterId,
 }: InviteUserModalProps) {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -66,7 +64,6 @@ export function InviteUserModal({
         email: trimmedEmail,
         name: trimmedName,
         role,
-        invited_by: inviterId,
       }),
     });
 
