@@ -49,7 +49,7 @@ lib/
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
 scripts/add-kayd-staff.mjs — creates a Kayd staff account (npm run console:add-staff); then run kayd_set_master
-supabase/migrations/ — numbered SQL migrations (001–030)
+supabase/migrations/ — numbered SQL migrations (001–031)
 styles/theme.css   — CSS custom properties for theming
 ```
 
@@ -83,7 +83,12 @@ styles/theme.css   — CSS custom properties for theming
 
 ### Signup flow
 1. Public signup → trigger `handle_new_user()` auto-creates an org, sets role = `admin`
-2. Admin invite → service role creates auth user with `organisation_id` + `invited_by` in metadata → trigger copies org, forces role = `staff`
+2. Admin invite → the invite route (service role) adds a `staff_invites` row and passes its id as `invite_id` → trigger uses up the row, copies its org, forces role = `staff`
+3. Never trust `raw_user_meta_data` for an org or a role: whoever signs up can write it. The trigger refuses `organisation_id` / `invited_by` there
+
+### Changing `staff_users`
+- The browser can only update a person's own `name`, `email` and `last_active_at` (column grants + `own_update_staff_users`).
+  Roles, status, locks and removals go through server routes with the service role. A new column people edit themselves needs its own grant.
 
 ### Roles
 - `admin` — full access, can invite staff, manage team
