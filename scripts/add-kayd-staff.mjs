@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Creates a Kayd staff account for the console. Run once for the first
- * person; after that, staff add each other from the console's Kayd staff page.
+ * Creates a Kayd staff account. The console lets in only the master account, so
+ * afterwards run this in Supabase: select public.kayd_set_master('<email>');
  *
  *   npm run console:add-staff -- "Full Name" name@example.com
  *
@@ -71,8 +71,9 @@ const mailer = createClient(url, anon, {
 const { error: mailError } = await mailer.auth.resetPasswordForEmail(email, { redirectTo: `${base}/console/login` });
 if (mailError) {
   console.error(`Account created, but the email failed: ${mailError.message}`);
-  console.error("Ask another Kayd staff member to remove and re-add you, or delete the user in Supabase and run this again.");
+  console.error("Delete the user in Supabase and run this again.");
   process.exit(1);
 }
 
 console.log(`Done. ${name} <${email}> is Kayd staff. They have an email to choose a password.`);
+console.log(`To make this the console login, run in Supabase: select public.kayd_set_master('${email}');`);

@@ -14,7 +14,7 @@ import styles from "@/app/console/console.module.css";
 
 /**
  * A confirm dialog that will not go ahead without a written reason.
- * The reason is stored in the access log and shown to the client's admin.
+ * The reason is stored in the access log.
  */
 export function ReasonDialog({
   open,

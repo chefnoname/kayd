@@ -134,7 +134,7 @@ export default async function OrganisationPage({ params }: { params: { id: strin
         <div className={styles.cardHead}>
           <div>
             <h2 id="access-h" className={styles.cardTitle}>Kayd access to this organisation</h2>
-            <p className={styles.cardNote}>The client's admin sees this same list.</p>
+            <p className={styles.cardNote}>Kept for Kayd only. Clients can't see it.</p>
           </div>
         </div>
         <div className={styles.cardBody}>

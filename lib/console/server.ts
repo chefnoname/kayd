@@ -24,12 +24,15 @@ export const OPEN_ACCOUNT_MINUTES = 8 * 60;
 
 export async function staffFromUserId(userId: string): Promise<ConsoleStaff | null> {
   const admin = createAdminClient();
-  const { data } = await admin
+  const { data: staff } = await admin
     .from("kayd_staff")
     .select("*") // is_master only exists after migration 030
-    .eq("id", userId)
-    .maybeSingle();
-  if (!data || data.removed_at) return null;
+    .is("removed_at", null);
+  const data = (staff ?? []).find((s) => s.id === userId);
+  if (!data) return null;
+  // The console login and the master account are the same single login: once a
+  // master is chosen, no other Kayd account gets in.
+  if (!data.is_master && (staff ?? []).some((s) => s.is_master)) return null;
   return { id: data.id, name: data.name, email: data.email, isMaster: data.is_master === true };
 }
 
@@ -146,10 +149,4 @@ export async function sendPasswordEmail(
 /** Origin of the client app, for links in emails. */
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
-}
-
-/** Origin of the console, for links in Kayd staff emails. */
-export function consoleUrl(fallbackOrigin: string): string {
-  const host = process.env.CONSOLE_HOST;
-  return host ? `https://${host}` : fallbackOrigin;
 }

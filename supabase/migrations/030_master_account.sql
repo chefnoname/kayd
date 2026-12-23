@@ -2,8 +2,8 @@
 -- One Kayd master account that can open any organisation and work in it as an admin.
 --
 --   1. kayd_staff.is_master      at most one row can be true (unique index).
---   2. kayd_access_log rules     opening an account needs an organisation, a written
---                                reason and an end time of 8 hours at most.
+--   2. kayd_access_log           opening an account needs an organisation and an end time
+--                                of 8 hours at most. Clients can no longer read the log.
 --   3. kayd_master_access()      the organisation the caller has open right now, if any.
 --                                It is READ FROM THE LOG, so access without a log row
 --                                is impossible, and the log is append-only (019).
@@ -11,8 +11,9 @@
 --                                existing org-scoped policy works for the master too.
 --                                Nothing changes for client logins.
 --   5. log_kayd_change()         every change the master makes to a client's records adds
---                                a line to the client's own Kayd access list.
---   6. kayd_set_master(email)    chooses or moves the master account. Logged.
+--                                a line to Kayd's own access log.
+--   6. kayd_set_master(email)    chooses or moves the master account. Logged. The master is
+--                                also the only login the console lets in.
 --
 -- After running this, choose the account (it must already be Kayd staff):
 --   select public.kayd_set_master('name@example.com');
@@ -43,10 +44,12 @@ alter table public.kayd_access_log
     action <> 'opened_account'
     or (
       organisation_id is not null
-      and reason is not null and char_length(btrim(reason)) >= 10
       and expires_at is not null and expires_at <= created_at + interval '8 hours 5 minutes'
     )
   );
+
+-- The log is Kayd's own record now: service role only.
+drop policy if exists "org_admin_read_kayd_access_log" on public.kayd_access_log;
 
 create index if not exists kayd_access_log_master_idx
   on public.kayd_access_log (staff_id, id desc)
@@ -129,8 +132,8 @@ create policy "organisations_read_master" on public.organisations
 -- ------------------------------------------------------------
 -- 5. Changes made by Kayd
 -- ------------------------------------------------------------
--- activity_log already records who changed what. This adds a line the client's
--- own admins can read, whenever the person making the change is Kayd staff.
+-- activity_log already records who changed what. This adds a line to the access
+-- log, next to the opening it belongs to, when Kayd made the change.
 -- Trigger arguments name columns to ignore on UPDATE, as in log_activity().
 create or replace function public.log_kayd_change()
 returns trigger
@@ -278,6 +281,7 @@ set search_path = public
 as $$
 declare
   v_staff public.kayd_staff;
+  v_org   uuid;
 begin
   select * into v_staff
     from public.kayd_staff
@@ -285,6 +289,28 @@ begin
   if not found then
     raise exception 'No active Kayd staff account uses %. Add it to the console first.', p_email;
   end if;
+
+  -- Supabase sets app_metadata just after it inserts the user, so
+  -- handle_new_user() can miss kayd_staff and give the new login an empty
+  -- organisation of its own. That would win over the client account it opens.
+  -- Remove it, but only if nobody else is in it and nothing was recorded.
+  select organisation_id into v_org from public.staff_users where id = v_staff.id;
+  if found then
+    if exists (select 1 from public.staff_users where organisation_id = v_org and id <> v_staff.id)
+       or exists (select 1 from public.agents where organisation_id = v_org)
+       or exists (select 1 from public.regional_offices where organisation_id = v_org)
+       or exists (select 1 from public.agent_deposits where organisation_id = v_org)
+       or exists (select 1 from public.individual_deposits where organisation_id = v_org)
+       or exists (select 1 from public.collection_pickups where organisation_id = v_org)
+       or exists (select 1 from public.expenses where organisation_id = v_org)
+       or exists (select 1 from public.payouts where organisation_id = v_org)
+       or exists (select 1 from public.sales where organisation_id = v_org) then
+      raise exception '% is also a client login with records. Use an email that is not a client.', p_email;
+    end if;
+    delete from public.staff_users where id = v_staff.id;
+    delete from public.organisations where id = v_org;
+  end if;
+
   if v_staff.is_master then
     return;
   end if;

@@ -37,7 +37,7 @@ function ConsoleLogin() {
     if (!access_token || !refresh_token) return;
     supabase.auth.setSession({ access_token, refresh_token }).then(({ error: e }) => {
       if (e) {
-        setError("This link has expired or was already used. Ask another Kayd staff member to resend it.");
+        setError("This link has expired or was already used. Ask for a new one.");
         return;
       }
       resetToPath("/console/set-password");

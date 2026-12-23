@@ -10,7 +10,6 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import {
   AMOUNT_GRANT_MINUTES,
   OPEN_ACCOUNT_MINUTES,
-  consoleUrl,
   logKaydAccess,
   requireConsoleStaff,
   sendPasswordEmail,
@@ -196,12 +195,10 @@ async function handle(staff: ConsoleStaff, body: Body, origin: string) {
     case "open_account": {
       if (!staff.isMaster) return bad("Only the master account can open a client's account.", 403);
       const orgId = id(body.organisationId);
-      const reason = text(body.reason);
-      if (reason.length < 10) return bad("Give a reason of at least 10 characters.");
       const org = orgId && (await loadOrg(orgId));
       if (!org) return bad("Organisation not found.", 404);
       const expiresAt = new Date(Date.now() + OPEN_ACCOUNT_MINUTES * 60_000).toISOString();
-      await logKaydAccess(staff, { organisationId: org.id, action: "opened_account", reason, expiresAt });
+      await logKaydAccess(staff, { organisationId: org.id, action: "opened_account", expiresAt });
       return NextResponse.json({ ok: true, expiresAt });
     }
 
@@ -247,60 +244,6 @@ async function handle(staff: ConsoleStaff, body: Body, origin: string) {
       if (error) return bad(error.message, 500);
       await logKaydAccess(staff, { organisationId: org.id, action: "subscription_updated" });
       return NextResponse.json({ ok: true, message: "Subscription saved." });
-    }
-
-    // ── Kayd staff ───────────────────────────────────────────────────
-    case "invite_staff": {
-      const name = text(body.name, 100);
-      const email = text(body.email, 200).toLowerCase();
-      if (!name) return bad("Name is required.");
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return bad("Enter a valid email address.");
-      const { data: created, error } = await admin.auth.admin.createUser({
-        email,
-        email_confirm: true,
-        app_metadata: { kayd_staff: true },
-        user_metadata: { name },
-      });
-      if (error || !created.user) return bad(error?.message ?? "Could not create the account.", 500);
-      const { error: e2 } = await admin
-        .from("kayd_staff")
-        .insert({ id: created.user.id, email, name, invited_by: staff.id });
-      if (e2) return bad(e2.message, 500);
-      await sendPasswordEmail(email, `${consoleUrl(origin)}/console/login`);
-      await logKaydAccess(staff, {
-        organisationId: null,
-        action: "staff_invited",
-        targetUserId: created.user.id,
-        targetName: name,
-      });
-      return NextResponse.json({ ok: true, message: `Invite sent to ${email}.` });
-    }
-
-    case "remove_staff": {
-      const userId = id(body.userId);
-      if (!userId) return bad("Person not found.", 404);
-      if (userId === staff.id) return bad("You can't remove yourself.");
-      const { data: target } = await admin
-        .from("kayd_staff")
-        .select("*") // is_master only exists after migration 030
-        .eq("id", userId)
-        .maybeSingle();
-      if (!target || target.removed_at) return bad("Person not found.", 404);
-      if (target.is_master) return bad("The master account can't be removed. Move it to someone else first.");
-      const { error } = await admin
-        .from("kayd_staff")
-        .update({ removed_at: new Date().toISOString() })
-        .eq("id", userId);
-      if (error) return bad(error.message, 500);
-      await admin.auth.admin.updateUserById(userId, { ban_duration: BAN_FOREVER });
-      await admin.rpc("kayd_revoke_sessions", { target: userId });
-      await logKaydAccess(staff, {
-        organisationId: null,
-        action: "staff_removed",
-        targetUserId: userId,
-        targetName: target.name,
-      });
-      return NextResponse.json({ ok: true, message: `${target.name} can no longer open the console.` });
     }
 
     default:
