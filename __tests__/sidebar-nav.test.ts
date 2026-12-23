@@ -7,7 +7,7 @@ describe("sidebar navigation", () => {
   test("every page is listed once", () => {
     const hrefs = items.map((item) => item.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    expect(hrefs).toHaveLength(12);
+    expect(hrefs).toHaveLength(13);
   });
 
   test("every group has a link all roles can see, so no heading is left empty", () => {

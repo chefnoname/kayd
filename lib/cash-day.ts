@@ -25,6 +25,8 @@ export interface CashDay {
   collections: { gbp: number; usd: number };
   /** Pounds paid out to customers today, and the dollars that brings in. */
   payouts: { gbp: number; usd: number };
+  /** Collected pounds sold today, and the dollars that brings in. */
+  sales: { gbp: number; usd: number };
 }
 
 const toPence = (n: number) => Math.round(n * 100);
@@ -39,37 +41,44 @@ function total(rows: CashMovement[]): { gbp: number; usd: number } {
 /**
  * The day's pounds. The opening balance is the last counted closing plus
  * everything recorded since, so days nobody closed don't lose their cash.
- * `collections` and `payouts` must cover every day after the last closed one,
- * up to and including `today`.
+ * The movements must cover every day after the last closed one, up to and
+ * including `today`.
  */
 export function buildCashDay(
   today: string,
   lastClosed: LastClosedDay | null,
   collections: CashMovement[],
-  payouts: CashMovement[]
+  payouts: CashMovement[],
+  sales: CashMovement[]
 ): CashDay {
   const before = (r: CashMovement) => r.date < today;
   const on = (r: CashMovement) => r.date === today;
   const openingPence =
     toPence(lastClosed?.closingGBP ?? 0) +
     toPence(total(collections.filter(before)).gbp) -
-    toPence(total(payouts.filter(before)).gbp);
+    toPence(total(payouts.filter(before)).gbp) -
+    toPence(total(sales.filter(before)).gbp);
   return {
     openingGBP: openingPence / 100,
     lastClosed,
     collections: total(collections.filter(on)),
     payouts: total(payouts.filter(on)),
+    sales: total(sales.filter(on)),
   };
 }
 
 /** What the safe should hold at the end of the day: opening + in − out. */
 export function expectedClosing(day: CashDay): { expectedGBP: number; formula: string } {
   const expectedGBP =
-    (toPence(day.openingGBP) + toPence(day.collections.gbp) - toPence(day.payouts.gbp)) / 100;
+    (toPence(day.openingGBP) +
+      toPence(day.collections.gbp) -
+      toPence(day.payouts.gbp) -
+      toPence(day.sales.gbp)) /
+    100;
   const f = (n: number) => formatCurrency(n, "GBP");
   return {
     expectedGBP,
-    formula: `${f(day.openingGBP)} + ${f(day.collections.gbp)} − ${f(day.payouts.gbp)} = ${f(expectedGBP)}`,
+    formula: `${f(day.openingGBP)} + ${f(day.collections.gbp)} − ${f(day.payouts.gbp)} − ${f(day.sales.gbp)} = ${f(expectedGBP)}`,
   };
 }
 
@@ -111,13 +120,17 @@ export async function loadCashDay(
       })),
     }));
 
-  const [collections, payouts] = await Promise.all([
+  const [collections, payouts, sales] = await Promise.all([
     since("agent_deposits", "amount_received_gbp", "amount_usd_equivalent"),
     since("payouts", "amount_gbp", "amount_usd"),
+    since("sales", "amount_gbp", "amount_usd"),
   ]);
-  const failed = collections.error ?? payouts.error;
+  const failed = collections.error ?? payouts.error ?? sales.error;
   if (failed) return { day: null, error: failed };
-  return { day: buildCashDay(today, lastClosed, collections.rows, payouts.rows), error: null };
+  return {
+    day: buildCashDay(today, lastClosed, collections.rows, payouts.rows, sales.rows),
+    error: null,
+  };
 }
 
 /**
