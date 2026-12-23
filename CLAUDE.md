@@ -104,6 +104,8 @@ styles/theme.css   — CSS custom properties for theming
   normal app as that client's admin. Opening writes an `opened_account` row to `kayd_access_log`, and
   `kayd_master_access()` reads that row, so there is no access without a log line. It ends on
   "Close account" or after 8 hours. `current_org_id()` / `current_user_role()` answer for it.
+- Opening a client must not change their records. The dashboard creates the day's balance and rate for
+  client logins only; the master gets an unsaved day (`lib/daily-balance.ts`) until they edit it.
 - The master has no `staff_users` row: client code gets its org from `getOrganisationId()` and its
   role from `useMasterAccess()`; API routes use `getCaller()` and must call `logMasterChange()`
   before a service-role write. New data tables need the `log_kayd_change` trigger (see 030), and a
