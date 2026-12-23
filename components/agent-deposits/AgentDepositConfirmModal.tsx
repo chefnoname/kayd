@@ -62,13 +62,13 @@ export function AgentDepositConfirmModal({
             strong
           />
           <Divider />
-          <Row label="Agent owes" value={formatCurrency(agent.balance_usd, "USD")} />
           <Row
-            label="Remaining after"
-            value={formatCurrency(
-              calc.isOverpayment ? 0 : calc.newBalance,
-              "USD"
-            )}
+            label={agent.balance_usd < 0 ? "Agent in credit" : "Agent owes"}
+            value={formatCurrency(Math.abs(agent.balance_usd), "USD")}
+          />
+          <Row
+            label={calc.isOverpayment ? "In credit after" : "Remaining after"}
+            value={formatCurrency(Math.abs(calc.newBalance), "USD")}
             strong
           />
           <Row label="Receipt no." value={receiptNumber} />
@@ -80,7 +80,7 @@ export function AgentDepositConfirmModal({
               <span>This settles the account in full</span>
             </div>
           )}
-          {calc.isOverpayment && (
+          {calc.isOverpayment && agent.balance_usd >= 0 && (
             <div className={`${styles.alert} ${styles.warning}`}>
               <AlertTriangle size={16} />
               <span>

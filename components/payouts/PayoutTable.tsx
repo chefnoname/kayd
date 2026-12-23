@@ -37,8 +37,8 @@ export function PayoutTable({
             <TableHead>Location</TableHead>
             <TableHead>Date</TableHead>
             <TableHead className={styles.numeric}>Rate</TableHead>
-            <TableHead className={styles.numeric}>Pounds</TableHead>
-            <TableHead className={styles.numeric}>Dollars</TableHead>
+            <TableHead className={styles.numeric}>Pounds out</TableHead>
+            <TableHead className={styles.numeric}>Dollars in</TableHead>
             <TableHead className={styles.actionsHead}>Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -72,8 +72,8 @@ export function PayoutTable({
                 <TableCell className={styles.truncate}>{p.location}</TableCell>
                 <TableCell>{formatLongDate(new Date(p.date))}</TableCell>
                 <TableCell className={styles.numeric}>{p.rate.toFixed(4)}</TableCell>
-                <TableCell className={styles.numeric}>{formatGBP(p.amount_gbp)}</TableCell>
-                <TableCell className={styles.numeric}>{formatUSD(p.amount_usd)}</TableCell>
+                <TableCell className={styles.numeric}>− {formatGBP(p.amount_gbp)}</TableCell>
+                <TableCell className={styles.numeric}>+ {formatUSD(p.amount_usd)}</TableCell>
                 <TableCell>
                   <div className={styles.actions}>
                     <Button size="sm" variant="outline" onClick={() => onEdit(p)}>

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { depositBasisRate, type DepositRateRow } from "./profitLoss";
 import { Button } from "@/components/ui/button";
+import { formatAgentBalance } from "@/lib/cash-day";
 import { formatCurrency, formatLongDate, toDateString } from "@/lib/utils";
 import {
   buildPlHistory,
@@ -101,6 +102,8 @@ function DayRow({ s }: { s: PlSnapshot }) {
   );
 }
 
+const usd = (n: number) => formatCurrency(n, "USD");
+
 function PaymentRow({ r }: { r: PlRealised }) {
   return (
     <TableRow className={styles.paymentRow}>
@@ -116,8 +119,7 @@ function PaymentRow({ r }: { r: PlRealised }) {
         {formatRate(r.paymentRate)}
       </TableCell>
       <TableCell className={styles.num}>
-        {formatCurrency(r.balanceBeforeUsd, "USD")} →{" "}
-        {formatCurrency(r.balanceAfterUsd, "USD")}
+        {formatAgentBalance(r.balanceBeforeUsd, usd)} → {formatAgentBalance(r.balanceAfterUsd, usd)}
       </TableCell>
       <TableCell className={styles.right}>
         <Signed value={r.lockedInPl} strong />

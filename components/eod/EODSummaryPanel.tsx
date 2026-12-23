@@ -7,15 +7,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useMoney } from "@/lib/use-money";
+import { agentPosition, type CashDay } from "@/lib/cash-day";
+import { formatLongDate } from "@/lib/utils";
 import { LoadingStatus, SkeletonText } from "@/components/shared/Skeleton";
 import styles from "./EODSummaryPanel.module.css";
 
 interface EODSummaryPanelProps {
-  openingGBP: number;
-  cashInSafeGBP: number;
-  collectionsGBP: number;
-  /** Stored USD equivalents of today's collections, shown as-is in $ mode. */
-  collectionsUSD: number;
+  day: CashDay;
+  /** The agents' combined balance: above zero they owe, below they are in credit. */
   agentDebtGBP: number;
   /** Stored USD total behind agentDebtGBP, shown as-is in $ mode. */
   agentDebtUSD: number;
@@ -24,10 +23,7 @@ interface EODSummaryPanelProps {
 }
 
 export function EODSummaryPanel({
-  openingGBP,
-  cashInSafeGBP,
-  collectionsGBP,
-  collectionsUSD,
+  day,
   agentDebtGBP,
   agentDebtUSD,
   expectedGBP,
@@ -37,21 +33,29 @@ export function EODSummaryPanel({
   // out (and counted) in pounds, so the formula always stays in pounds.
   const money = useMoney();
   const inPounds = money.shownCurrency("GBP") === "GBP";
+  const agents = agentPosition(agentDebtUSD);
   return (
     <Card>
       <CardHeader>
         <CardTitle>End-of-day summary</CardTitle>
       </CardHeader>
       <CardContent className={styles.content}>
-        <Row label="Opening balance" value={money.format(openingGBP, "GBP")} />
-        <Row label="Cash in safe" value={money.format(cashInSafeGBP, "GBP")} />
         <Row
-          label="Collections today"
-          value={money.format(collectionsGBP, "GBP", { known: { USD: collectionsUSD } })}
+          label="Opening balance"
+          note={
+            day.lastClosed
+              ? `Last closed ${formatLongDate(new Date(day.lastClosed.date))}, plus anything recorded since`
+              : "Everything recorded before today. No day has been closed yet"
+          }
+          value={money.format(day.openingGBP, "GBP")}
         />
         <Row
-          label="Total agent debt"
-          value={money.format(agentDebtGBP, "GBP", { known: { USD: agentDebtUSD } })}
+          label="Collections today"
+          value={money.format(day.collections.gbp, "GBP", { known: { USD: day.collections.usd } })}
+        />
+        <Row
+          label="Payouts today"
+          value={money.format(day.payouts.gbp, "GBP", { known: { USD: day.payouts.usd } })}
           negative
         />
         <div className={styles.divider} />
@@ -59,6 +63,16 @@ export function EODSummaryPanel({
         <p className={styles.formula}>
           {inPounds ? formula : `Worked out in pounds: ${formula}`}
         </p>
+        <div className={styles.divider} />
+        <Row
+          label={agents.label}
+          note={
+            agents.inCredit
+              ? "Agents have paid in more than they owed. For information, not added to the total"
+              : "For information, not part of the total"
+          }
+          value={money.format(Math.abs(agentDebtGBP), "GBP", { known: { USD: agents.amount } })}
+        />
       </CardContent>
     </Card>
   );
@@ -66,18 +80,23 @@ export function EODSummaryPanel({
 
 function Row({
   label,
+  note,
   value,
   strong,
   negative,
 }: {
   label: string;
+  note?: string;
   value: React.ReactNode;
   strong?: boolean;
   negative?: boolean;
 }) {
   return (
     <div className={styles.row}>
-      <span className={styles.label}>{label}</span>
+      <span className={styles.label}>
+        {label}
+        {note && <span className={styles.note}>{note}</span>}
+      </span>
       <span
         className={`${strong ? styles.valueStrong : styles.value} ${
           negative ? styles.negative : ""
@@ -92,7 +111,7 @@ function Row({
 
 /** The summary card before today's balance has loaded: same rows. */
 export function EODSummaryPanelSkeleton() {
-  const rows = ["Opening balance", "Cash in safe", "Collections today", "Total agent debt"];
+  const rows = ["Opening balance", "Collections today", "Payouts today"];
   return (
     <Card aria-busy>
       <CardHeader>

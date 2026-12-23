@@ -65,6 +65,13 @@ styles/theme.css   — CSS custom properties for theming
 - `agent_deposits.pl_basis_rate` keeps the day's receive rate on a send-rate deposit so Rate P/L
   stays like for like. The database fills it in; read `coalesce(pl_basis_rate, rate_used)`.
 - `payouts.rate` is typed in per payout and has nothing to do with the daily rates.
+  A payout is pounds out and dollars in.
+
+### End of Day
+- Expected closing counts real pounds only: opening + collections − payouts (`lib/cash-day.ts`).
+  Opening is the last closed day's closing plus everything recorded since.
+- Agent balances are never part of that total. A negative `agents.balance_usd` means the agent
+  has paid in more than they owed; show it as "Agents in credit" without a minus sign.
 
 ### RLS rules (CRITICAL — read before writing ANY SQL)
 - Every data table has `organisation_id` column

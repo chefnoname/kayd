@@ -53,6 +53,7 @@ import {
   type TableLayout,
 } from "@/components/agents/agentTableModel";
 import { toDateString } from "@/lib/utils";
+import { agentPosition } from "@/lib/cash-day";
 import { useMoney } from "@/lib/use-money";
 import styles from "./agents.module.css";
 
@@ -394,6 +395,8 @@ export default function AgentsPage() {
     [agents]
   );
 
+  const outstanding = agentPosition(totalOutstanding);
+
   const settledTodayCount = useMemo(
     () => agents.filter((a) => a.last_agent_deposit === today).length,
     [agents, today]
@@ -433,12 +436,12 @@ export default function AgentsPage() {
               </span>
             </span>
             <span className={styles.metaPill}>
-              <span>Outstanding</span>
+              <span>{outstanding.inCredit ? "In credit" : "Outstanding"}</span>
               <span className={styles.metaValue}>
                 {initialLoading ? (
                   <SkeletonText inline width="5rem" />
                 ) : (
-                  money.format(totalOutstanding, "USD")
+                  money.format(outstanding.amount, "USD")
                 )}
               </span>
             </span>
@@ -454,7 +457,7 @@ export default function AgentsPage() {
         <Card>
           <CardHeader>
             <CardTitle className={styles.summaryLabel}>
-              Total Outstanding
+              {outstanding.inCredit ? "Agents in credit" : "Total Outstanding"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -462,7 +465,7 @@ export default function AgentsPage() {
               {initialLoading ? (
                 <SkeletonText width="9rem" />
               ) : (
-                money.format(totalOutstanding, "USD")
+                money.format(outstanding.amount, "USD")
               )}
             </div>
           </CardContent>
