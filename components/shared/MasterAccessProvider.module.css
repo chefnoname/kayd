@@ -1,0 +1,77 @@
+/* The sidebar reads --kayd-banner-height so it sticks below the banner. */
+.viewing {
+  --kayd-banner-height: 48px;
+}
+
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  height: var(--kayd-banner-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kayd-space-4);
+  padding: 0 var(--kayd-space-6);
+  background: var(--kayd-warning-bright);
+  color: var(--kayd-night-shadow);
+  font-size: var(--kayd-font-size-sm);
+}
+
+.text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--kayd-space-3);
+  margin: 0;
+  min-width: 0;
+}
+
+.name,
+.detail {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  flex: none;
+  padding: var(--kayd-space-2) var(--kayd-space-4);
+  border: 0;
+  border-radius: var(--kayd-radius-md);
+  background: var(--kayd-night-shadow);
+  color: var(--kayd-text-inverse);
+  font: inherit;
+  font-weight: var(--kayd-font-weight-semibold);
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--kayd-night-shadow);
+  outline-offset: 2px;
+}
+
+.close:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+@media (max-width: 768px) {
+  .viewing {
+    --kayd-banner-height: 60px;
+  }
+
+  .banner {
+    padding: 0 var(--kayd-space-4);
+  }
+
+  .text {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .detail {
+    font-size: var(--kayd-font-size-xs);
+  }
+}

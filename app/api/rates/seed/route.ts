@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getCaller } from "@/lib/caller";
 import { fetchRates } from "@/lib/rates";
 
 export async function POST() {
@@ -20,25 +21,17 @@ export async function POST() {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const caller = await getCaller(supabase);
 
-  if (!user) {
+  if (!caller) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const { data: staffRow } = await supabase
-    .from("staff_users")
-    .select("organisation_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!staffRow?.organisation_id) {
+  if (!caller.organisationId) {
     return NextResponse.json({ error: "No organisation found" }, { status: 404 });
   }
 
-  const orgId = staffRow.organisation_id;
+  const orgId = caller.organisationId;
   const today = new Date().toISOString().split("T")[0];
 
   const admin = createAdminClient();

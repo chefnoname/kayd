@@ -43,7 +43,7 @@ export function KaydAccessList() {
           Kayd access
         </h2>
         <p className={styles.note}>
-          Every time someone at Kayd opened money amounts, exported your activity or changed an account here, with
+          Every time someone at Kayd opened your account, viewed money amounts, exported your activity or changed anything here, with
           their reason.
         </p>
       </div>

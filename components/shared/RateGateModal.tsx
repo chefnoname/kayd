@@ -8,13 +8,15 @@ import styles from "./RateGateModal.module.css";
 interface RateGateModalProps {
   open: boolean;
   onSubmitted: (sendRate: number, receiveRate: number) => void;
+  /** When given, the modal can be passed without setting rates. */
+  onSkip?: () => void;
 }
 
 /**
  * Hard-block modal that requires both send and receive rates before
  * the dashboard becomes usable. No close button, no escape, no dismiss.
  */
-export function RateGateModal({ open, onSubmitted }: RateGateModalProps) {
+export function RateGateModal({ open, onSubmitted, onSkip }: RateGateModalProps) {
   const [sendRate, setSendRate] = useState("");
   const [receiveRate, setReceiveRate] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -117,6 +119,11 @@ export function RateGateModal({ open, onSubmitted }: RateGateModalProps) {
           >
             {submitting ? "Submitting…" : "Confirm rates"}
           </Button>
+          {onSkip && (
+            <Button variant="outline" className={styles.submitBtn} disabled={submitting} onClick={onSkip}>
+              Continue without setting rates
+            </Button>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

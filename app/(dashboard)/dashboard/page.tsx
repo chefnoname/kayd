@@ -6,6 +6,7 @@ import { getOrganisationId } from "@/lib/org";
 import Link from "next/link";
 import { Banknote } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { useMasterAccess } from "@/components/shared/MasterAccessProvider";
 import { CurrencyToggle } from "@/components/shared/CurrencyToggle";
 import { Pill } from "@/components/shared/Pill";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,8 @@ export default function DashboardPage() {
     account_number: string | null;
   }>({ bank_name: null, sort_code: null, account_number: null });
 
+  const viewing = useMasterAccess() !== null;
+
   const load = useCallback(async () => {
     const supabase = createClient();
     const fetchedOrgId = await getOrganisationId();
@@ -83,6 +86,7 @@ export default function DashboardPage() {
         .eq("id", user.id)
         .maybeSingle();
       if (staffRow) setUserRole(staffRow.role);
+      else if (viewing) setUserRole("admin");
     }
 
     // Fetch bank details via the server route (uses admin client, bypasses RLS)
@@ -241,7 +245,7 @@ export default function DashboardPage() {
     );
     setLoadingActivity(false);
 
-  }, [today]);
+  }, [today, viewing]);
 
   useEffect(() => {
     load();

@@ -6,6 +6,7 @@ import { loadAccessLog } from "@/lib/console/queries";
 import { ACCESS_ACTION_LABEL } from "@/lib/console/activity";
 import { daysAgo, formatDate, formatDateTime } from "@/lib/console/format";
 import { OrgStatusPill, PersonStatusPill } from "@/components/console/StatusPill";
+import { getConsoleStaff } from "@/lib/console/server";
 import { OrgActions } from "@/components/console/OrgActions";
 import styles from "../../../console.module.css";
 
@@ -17,7 +18,7 @@ export default async function OrganisationPage({ params }: { params: { id: strin
   if (!UUID.test(params.id)) notFound();
   const admin = createAdminClient();
 
-  const [{ data: org }, { data: people }, { data: offices }, access] = await Promise.all([
+  const [{ data: org }, { data: people }, { data: offices }, access, me] = await Promise.all([
     admin
       .from("organisations")
       .select("id, name, status, created_at, suspended_at, suspended_reason")
@@ -31,6 +32,7 @@ export default async function OrganisationPage({ params }: { params: { id: strin
       .order("name"),
     admin.from("regional_offices").select("id, name").eq("organisation_id", params.id).order("name"),
     loadAccessLog(params.id, 20),
+    getConsoleStaff(),
   ]);
   if (!org) notFound();
 
@@ -61,7 +63,7 @@ export default async function OrganisationPage({ params }: { params: { id: strin
           >
             View activity
           </Link>
-          <OrgActions organisationId={org.id} name={org.name} suspended={suspended} people={members.length} />
+          <OrgActions organisationId={org.id} name={org.name} suspended={suspended} people={members.length} canOpen={me?.isMaster === true} />
         </div>
       </header>
 

@@ -378,6 +378,16 @@ export function describeEvent(
 /** Plain-English label for each kayd_access_log action. */
 export const ACCESS_ACTION_LABEL: Record<string, string> = {
   viewed_amounts: "Viewed amounts",
+  opened_account: "Opened the account",
+  added_record: "Added a record",
+  edited_record: "Edited a record",
+  deleted_record: "Deleted a record",
+  set_rates: "Set today's rates",
+  edited_bank_details: "Edited bank details",
+  invited_person: "Invited a team member",
+  changed_role: "Changed a role",
+  deactivated: "Deactivated a team member",
+  closed_account: "Closed the account",
   exported: "Exported activity",
   sent_reset: "Sent reset link",
   signed_out: "Signed out of every device",
@@ -388,6 +398,7 @@ export const ACCESS_ACTION_LABEL: Record<string, string> = {
   subscription_updated: "Updated subscription",
   staff_invited: "Added Kayd staff",
   staff_removed: "Removed Kayd staff",
+  master_changed: "Became the master account",
 };
 
 /** Quote a value for a CSV cell. */

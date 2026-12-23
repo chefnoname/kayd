@@ -49,7 +49,7 @@ lib/
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
 scripts/add-kayd-staff.mjs — creates the first Kayd staff account (npm run console:add-staff)
-supabase/migrations/ — numbered SQL migrations (001–029)
+supabase/migrations/ — numbered SQL migrations (001–030)
 styles/theme.css   — CSS custom properties for theming
 ```
 
@@ -98,6 +98,15 @@ styles/theme.css   — CSS custom properties for theming
   is 404 everywhere else. Unset locally, so use `localhost:3000/console`.
 - Money amounts are hidden by default. "Show amounts" needs a written reason, lasts 15 minutes,
   and is a `kayd_access_log` row with `expires_at`.
+- One **master account** (`kayd_staff.is_master`, unique index; set with
+  `select kayd_set_master('email')`) can open any organisation from its console page and work in the
+  normal app as that client's admin. Opening writes an `opened_account` row to `kayd_access_log`, and
+  `kayd_master_access()` reads that row, so there is no access without a log line. It ends on
+  "Close account" or after 8 hours. `current_org_id()` / `current_user_role()` answer for it.
+- The master has no `staff_users` row: client code gets its org from `getOrganisationId()` and its
+  role from `useMasterAccess()`; API routes use `getCaller()` and must call `logMasterChange()`
+  before a service-role write. New data tables need the `log_kayd_change` trigger (see 030), and a
+  column that references `staff_users` needs `clear_kayd_staff_ref`.
 - Locking a person or suspending an org makes `current_org_id()` return NULL for them, so RLS
   hides everything; middleware signs them out via `my_account_state()`.
 - `activity_log` and `kayd_access_log` are append-only (triggers reject update/delete/truncate).

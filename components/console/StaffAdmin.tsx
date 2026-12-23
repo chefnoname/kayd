@@ -56,7 +56,7 @@ export function InviteStaffForm() {
       <Button type="submit" disabled={busy}>
         {busy ? "Sending…" : "Send invite"}
       </Button>
-      <p className={styles.muted}>They get an email to choose their own password. Everyone on the team has the same access.</p>
+      <p className={styles.muted}>They get an email to choose their own password. Only the master account can open client accounts.</p>
     </form>
   );
 }

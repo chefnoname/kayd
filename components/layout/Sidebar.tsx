@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useAtomValue } from "jotai";
 import { createClient } from "@/lib/supabase";
 import { attentionAtom } from "@/lib/atoms";
+import { useMasterAccess } from "@/components/shared/MasterAccessProvider";
 import { Skeleton, SkeletonText } from "@/components/shared/Skeleton";
 import { NAV_GROUPS, activeHref, type NavItem } from "./nav";
 import styles from "./Sidebar.module.css";
@@ -14,7 +15,10 @@ import styles from "./Sidebar.module.css";
 export function Sidebar() {
   const pathname = usePathname();
   const attention = useAtomValue(attentionAtom);
-  const [role, setRole] = useState<string>("staff");
+  // Kayd's master account sees what the client's admin sees, minus a profile
+  // of its own (it is not a member of the client's team).
+  const viewing = useMasterAccess() !== null;
+  const [role, setRole] = useState<string>(viewing ? "admin" : "staff");
   // Presentation only: holds a placeholder where role-only links go.
   const [roleChecked, setRoleChecked] = useState(false);
 
@@ -56,7 +60,8 @@ export function Sidebar() {
     current?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [pathname, role]);
 
-  const canSee = (item: NavItem) => !item.roles || item.roles.includes(role);
+  const canSee = (item: NavItem) =>
+    (!item.roles || item.roles.includes(role)) && !(viewing && item.href === "/dashboard/profile");
   const current = activeHref(
     pathname,
     NAV_GROUPS.flatMap((group) => group.items).filter(canSee)

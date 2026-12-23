@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { ReasonDialog } from "./ReasonDialog";
 import { consoleAction } from "./consoleApi";
+import { resetToPath } from "@/lib/session-reset";
 import styles from "@/app/console/console.module.css";
 
 export function OrgActions({
@@ -13,15 +14,19 @@ export function OrgActions({
   name,
   suspended,
   people,
+  canOpen,
 }: {
   organisationId: string;
   name: string;
   suspended: boolean;
   people: number;
+  /** Only the master account can open a client's account. */
+  canOpen: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,6 +51,20 @@ export function OrgActions({
           {error}
         </p>
       )}
+      {canOpen && <Button onClick={() => setOpening(true)}>Open account</Button>}
+      <ReasonDialog
+        open={opening}
+        onOpenChange={setOpening}
+        title={`Open ${name}?`}
+        description="You will see everything this client's admin sees, including amounts, and you can change their records. It stays open until you close it, for up to 8 hours. Your name, your reason and every change you make are logged, and the client's admin sees them in their Kayd access list."
+        placeholder="e.g. Fair-use check for December, or client reported a wrong End of Day total"
+        confirmLabel="Open account"
+        minLength={10}
+        onConfirm={async (reason) => {
+          await consoleAction("open_account", { organisationId, reason });
+          resetToPath("/dashboard");
+        }}
+      />
       {suspended ? (
         <Button variant="outline" onClick={reactivate} disabled={busy}>
           Reactivate

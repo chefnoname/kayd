@@ -15,7 +15,7 @@ export default async function StaffPage() {
   const admin = createAdminClient();
   const { data: staff } = await admin
     .from("kayd_staff")
-    .select("id, name, email, created_at, removed_at")
+    .select("*") // is_master only exists after migration 030
     .order("removed_at", { ascending: true, nullsFirst: true })
     .order("name");
 
@@ -48,14 +48,15 @@ export default async function StaffPage() {
                 {(staff ?? []).map((s) => (
                   <tr key={s.id}>
                     <td>
-                      {s.name} {s.id === me.id && <span className={styles.pillInfo}>You</span>}
+                      {s.name} {s.id === me.id && <span className={styles.pillInfo}>You</span>}{" "}
+                      {s.is_master && <span className={styles.pillInfo}>Master account</span>}
                       <div className={styles.sub}>{s.email}</div>
                     </td>
                     <td>{formatDateTime(lastActive(s.id))}</td>
                     <td>
                       {s.removed_at ? (
                         <span className={styles.muted}>Removed {formatDate(s.removed_at)}</span>
-                      ) : s.id === me.id ? (
+                      ) : s.id === me.id || s.is_master ? (
                         <span className={styles.muted}>Since {formatDate(s.created_at)}</span>
                       ) : (
                         <RemoveStaffButton userId={s.id} name={s.name} />

@@ -14,20 +14,23 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase-admin";
 
-export type ConsoleStaff = { id: string; name: string; email: string };
+export type ConsoleStaff = { id: string; name: string; email: string; isMaster: boolean };
 
 /** How long amounts stay visible after a break-glass reason is given. */
 export const AMOUNT_GRANT_MINUTES = 15;
 
-async function staffFromUserId(userId: string): Promise<ConsoleStaff | null> {
+/** How long the master account keeps a client account open. Migration 030 sets the same limit. */
+export const OPEN_ACCOUNT_MINUTES = 8 * 60;
+
+export async function staffFromUserId(userId: string): Promise<ConsoleStaff | null> {
   const admin = createAdminClient();
   const { data } = await admin
     .from("kayd_staff")
-    .select("id, name, email, removed_at")
+    .select("*") // is_master only exists after migration 030
     .eq("id", userId)
     .maybeSingle();
   if (!data || data.removed_at) return null;
-  return { id: data.id, name: data.name, email: data.email };
+  return { id: data.id, name: data.name, email: data.email, isMaster: data.is_master === true };
 }
 
 /** For server components: the signed-in Kayd staff member, or null. */
