@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { LANG_COOKIE, isLocale } from "@/components/landing/i18n";
+import { isKaydStaff, loadMasterAccess } from "@/lib/master-access";
 
 /**
  * Auth middleware:
@@ -11,6 +12,7 @@ import { LANG_COOKIE, isLocale } from "@/components/landing/i18n";
  *  - /admin/team → admin or superadmin (staff → /dashboard?denied=team)
  *  - /expenses → admin or superadmin (staff → /dashboard?denied=expenses); it shows salaries
  *  - Redirect old /settlement → /agent-deposits
+ *  - Kayd staff → /console, unless the master account has a client account open
  */
 const PUBLIC_PATHS = [
   "/login",
@@ -33,6 +35,15 @@ function isConsoleApi(pathname: string): boolean {
   return pathname === "/api/console" || pathname.startsWith("/api/console/");
 }
 
+/**
+ * Paths the console host never serves. Other app pages get past the host check
+ * so the master account can open a client there; everyone else is sent to
+ * /console once the session is known.
+ */
+function isOffConsoleHost(pathname: string): boolean {
+  return pathname === "/" || pathname === "/home" || (isPublicPath(pathname) && !pathname.startsWith("/auth/"));
+}
+
 /** Console pages reachable without a session. */
 const CONSOLE_PUBLIC = ["/console/login", "/console/set-password"];
 
@@ -45,19 +56,12 @@ export async function middleware(request: NextRequest) {
   // previews) the console is reachable at /console on any host.
   const consoleHost = process.env.CONSOLE_HOST;
   const host = request.headers.get("host") ?? "";
+  const onConsoleHost = !!consoleHost && host === consoleHost;
   if (consoleHost) {
-    const onConsoleHost = host === consoleHost;
     if (!onConsoleHost && (isConsolePath(pathname) || isConsoleApi(pathname))) {
       return new NextResponse("Not found", { status: 404 });
     }
-    if (
-      onConsoleHost &&
-      !isConsolePath(pathname) &&
-      !isConsoleApi(pathname) &&
-      !pathname.startsWith("/_next") &&
-      !pathname.startsWith("/auth/") &&
-      !pathname.includes(".")
-    ) {
+    if (onConsoleHost && isOffConsoleHost(pathname)) {
       const url = request.nextUrl.clone();
       url.pathname = "/console";
       url.search = "";
@@ -154,7 +158,7 @@ export async function middleware(request: NextRequest) {
   if (!user) {
     if (publicPath) return response;
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = onConsoleHost ? "/console/login" : "/login";
     return NextResponse.redirect(url);
   }
 
@@ -169,8 +173,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Kayd staff have no organisation; send them to the console.
-  if (user.app_metadata?.kayd_staff === true || user.app_metadata?.kayd_staff === "true") {
+  // Kayd staff have no organisation; send them to the console. The exception is
+  // the master account while it has a client account open: it works in
+  // the client's pages as their admin does.
+  const kaydStaff = isKaydStaff(user);
+  if (kaydStaff && !publicPath && (!consoleHost || onConsoleHost) && (await loadMasterAccess(supabase))) {
+    // These two are about the signed-in person's own client account.
+    if (pathname === "/admin" || pathname.startsWith("/dashboard/profile")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/dashboard";
+      return NextResponse.redirect(url);
+    }
+    return response;
+  }
+  if (kaydStaff || onConsoleHost) {
     const url = request.nextUrl.clone();
     if (consoleHost) url.host = consoleHost;
     url.pathname = "/console";

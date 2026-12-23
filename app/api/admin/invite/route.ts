@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getCaller, logMasterChange } from "@/lib/caller";
 
 export async function POST(request: NextRequest) {
   // Authenticate the caller
@@ -17,23 +18,14 @@ export async function POST(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const caller = await getCaller(supabase);
 
-  if (!user) {
+  if (!caller) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Check caller's role + org
-  const { data: staffUser } = await supabase
-    .from("staff_users")
-    .select("role, organisation_id")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const callerRole = staffUser?.role ?? "staff";
-  const callerOrgId = (staffUser?.organisation_id as string | null) ?? null;
+  const callerRole = caller.role;
+  const callerOrgId = caller.organisationId;
 
   if (callerRole !== "superadmin" && callerRole !== "admin") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -71,11 +63,13 @@ export async function POST(request: NextRequest) {
 
   const normalisedEmail = String(email).trim().toLowerCase();
 
+  await logMasterChange(caller, { action: "invited_person", targetName: normalisedEmail });
+
   // Signup metadata can be written by anyone, so the organisation lives in a row
   // only the server can add. handle_new_user finds it by id and uses it up.
   const { data: invite, error: inviteRowError } = await admin
     .from("staff_invites")
-    .insert({ organisation_id: callerOrgId, email: normalisedEmail, invited_by: user.id })
+    .insert({ organisation_id: callerOrgId, email: normalisedEmail, invited_by: caller.userId })
     .select("id")
     .single();
 

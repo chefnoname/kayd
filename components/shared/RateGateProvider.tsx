@@ -15,6 +15,7 @@ import { getOrganisationId } from "@/lib/org";
 import { toDateString } from "@/lib/utils";
 import { rateAtom } from "@/lib/atoms";
 import { RateGateModal } from "./RateGateModal";
+import { useMasterAccess } from "./MasterAccessProvider";
 
 interface RateGateContextValue {
   /** True once the user has submitted (or gate was skipped in daily mode). */
@@ -47,6 +48,7 @@ export function RateGateProvider({
   const [gateCleared, setGateCleared] = useState(false);
   const [checking, setChecking] = useState(true);
   const setRates = useSetAtom(rateAtom);
+  const viewing = useMasterAccess() !== null;
 
   /** Track the date when the gate was last cleared so we detect day rollover. */
   const gateClearedDateRef = useRef<string | null>(null);
@@ -148,12 +150,24 @@ export function RateGateProvider({
     setGateCleared(true);
   }
 
+  function handleSkipped() {
+    sessionStorage.setItem(SESSION_KEY, "true");
+    gateClearedDateRef.current = toDateString();
+    setGateCleared(true);
+  }
+
   // While checking, show the fallback (a skeleton of the app) instead.
   if (checking) return <>{fallback}</>;
 
   return (
     <RateGateContext.Provider value={{ gateCleared }}>
-      <RateGateModal open={!gateCleared} onSubmitted={handleSubmitted} />
+      <RateGateModal
+        open={!gateCleared}
+        onSubmitted={handleSubmitted}
+        // Kayd's master account may be here only to look, so it can go on
+        // without setting the client's rates.
+        onSkip={viewing ? handleSkipped : undefined}
+      />
       {children}
     </RateGateContext.Provider>
   );

@@ -108,3 +108,16 @@ export const supabase: SupabaseClient = createSupabaseClient(
     },
   }
 );
+
+/**
+ * Email a password link from the browser. Uses the implicit flow, so the link
+ * works on any device: it opens `redirectTo` with the session in the URL
+ * fragment, which the login pages handle.
+ */
+export async function requestPasswordLink(email: string, redirectTo: string): Promise<void> {
+  const client = createSupabaseClient(supabaseUrl, supabaseAnonKey, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) throw error;
+}

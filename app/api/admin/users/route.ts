@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { loadLastActiveMany } from "@/lib/last-active";
+import { getCaller } from "@/lib/caller";
 
 // Reads auth cookies on every request, so it must never be prerendered.
 export const dynamic = "force-dynamic";
@@ -21,29 +22,17 @@ export async function GET(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const caller = await getCaller(supabase);
 
-  if (!user) {
+  if (!caller) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Get caller's org + confirm they are admin/superadmin
-  const { data: callerStaff } = await supabase
-    .from("staff_users")
-    .select("organisation_id, role")
-    .eq("id", user.id)
-    .single();
-
-  if (
-    !callerStaff ||
-    !["admin", "superadmin"].includes(callerStaff.role as string)
-  ) {
+  if (!caller.organisationId || !["admin", "superadmin"].includes(caller.role)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const orgId = callerStaff.organisation_id as string;
+  const orgId = caller.organisationId;
 
   // Fetch staff_users for the org (role, status, etc.)
   const { data: staffRows, error: staffErr } = await supabase

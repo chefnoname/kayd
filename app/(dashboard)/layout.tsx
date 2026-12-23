@@ -11,6 +11,7 @@ import { RateGateProvider } from "@/components/shared/RateGateProvider";
 import { MidnightSignOut } from "@/components/shared/MidnightSignOut";
 import { JotaiProvider } from "@/components/shared/JotaiProvider";
 import { AuthBoundary } from "@/components/shared/AuthBoundary";
+import { MasterAccessProvider } from "@/components/shared/MasterAccessProvider";
 import { Suspense } from "react";
 import { RouteSkeleton } from "./RouteSkeleton";
 import styles from "./layout.module.css";
@@ -36,6 +37,7 @@ export default function DashboardLayout({
 
   return (
     <AuthBoundary fallback={shellSkeleton}>
+    <MasterAccessProvider fallback={shellSkeleton}>
     <ToastProvider>
       <Suspense fallback={null}>
         <AccessDeniedToast />
@@ -54,6 +56,7 @@ export default function DashboardLayout({
         </RateGateProvider>
       </JotaiProvider>
     </ToastProvider>
+    </MasterAccessProvider>
     </AuthBoundary>
   );
 }
