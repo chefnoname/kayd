@@ -79,6 +79,7 @@ beforeAll(async () => {
   }
   // Safe to run twice.
   await db.exec(readFileSync(join(DIR, "030_master_account.sql"), "utf8"));
+  await db.exec(readFileSync(join(DIR, "032_several_masters.sql"), "utf8"));
 
   await db.query("insert into auth.users (id, email) values ($1, 'a@client.test'), ($2, 'b@client.test')", [CLIENT_A, CLIENT_B]);
   await db.query(
@@ -98,29 +99,43 @@ beforeAll(async () => {
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  await db.exec("select kayd_set_master('master@kayd.test'); update organisations set status = 'active';");
+  await db.exec("update kayd_staff set is_master = (email = 'master@kayd.test'); update organisations set status = 'active';");
   await close(MASTER, orgA);
   await close(COLLEAGUE, orgA);
 });
 
-describe("only one master", () => {
-  it("refuses a second one", async () => {
-    await expect(db.query("update kayd_staff set is_master = true where id = $1", [COLLEAGUE])).rejects.toThrow(
-      /kayd_staff_one_master_idx/
-    );
+describe("who is a master", () => {
+  it("allows several, each with their own open account", async () => {
+    await db.exec("select kayd_add_master(' Colleague@Kayd.test ')");
+    expect(await lastLog()).toMatchObject({ action: "master_changed", target_name: "Colleague" });
+    expect(await val("select count(*)::int from kayd_staff where is_master")).toBe(2);
+    await open(MASTER, orgA);
+    await open(COLLEAGUE, orgB);
+    expect(await orgOf(MASTER)).toBe(orgA);
+    expect(await orgOf(COLLEAGUE)).toBe(orgB);
+    await close(MASTER, orgA);
+    expect(await orgOf(COLLEAGUE)).toBe(orgB);
   });
 
-  it("moves in one step, is logged, and the old master loses access at once", async () => {
-    await open(MASTER, orgA);
-    expect(await orgOf(MASTER)).toBe(orgA);
-    await db.exec("select kayd_set_master(' Colleague@Kayd.test ')");
-    expect(await val("select email from kayd_staff where is_master")).toBe("colleague@kayd.test");
-    expect(await orgOf(MASTER)).toBeNull();
-    expect(await lastLog()).toMatchObject({ action: "master_changed", target_name: "Colleague" });
+  it("logs a change under the master who made it", async () => {
+    await db.exec("select kayd_add_master('colleague@kayd.test')");
+    await open(COLLEAGUE, orgA);
+    await as(COLLEAGUE, "update agents set city = 'Luton' where name = 'Agent A'");
+    expect(await val("select staff_id from kayd_access_log order by id desc limit 1")).toBe(COLLEAGUE);
+  });
+
+  it("removes one at once, but never the last", async () => {
+    await db.exec("select kayd_add_master('colleague@kayd.test')");
+    await open(COLLEAGUE, orgA);
+    await db.exec("select kayd_remove_master('colleague@kayd.test')");
+    expect(await orgOf(COLLEAGUE)).toBeNull();
+    expect(await lastLog()).toMatchObject({ action: "master_removed", target_name: "Colleague" });
+    await expect(db.exec("select kayd_remove_master('colleague@kayd.test')")).rejects.toThrow(/not a master/);
+    await expect(db.exec("select kayd_remove_master('master@kayd.test')")).rejects.toThrow(/only master account/);
   });
 
   it("refuses an email that is not Kayd staff, and removing the master", async () => {
-    await expect(db.exec("select kayd_set_master('a@client.test')")).rejects.toThrow(/No active Kayd staff/);
+    await expect(db.exec("select kayd_add_master('a@client.test')")).rejects.toThrow(/No active Kayd staff/);
     await expect(db.query("update kayd_staff set removed_at = now() where id = $1", [MASTER])).rejects.toThrow(
       /kayd_staff_master_not_removed/
     );
@@ -136,17 +151,18 @@ describe("only one master", () => {
     expect(stray).toBeTruthy();
 
     await db.query("insert into agents (name, city, organisation_id) values ('Real', 'London', $1)", [stray]);
-    await expect(db.exec("select kayd_set_master('new@kayd.test')")).rejects.toThrow(/also a client login/);
+    await expect(db.exec("select kayd_add_master('new@kayd.test')")).rejects.toThrow(/also a client login/);
     await db.query("delete from agents where organisation_id = $1", [stray]);
 
-    await db.exec("select kayd_set_master('new@kayd.test')");
+    await db.exec("select kayd_add_master('new@kayd.test')");
     expect(await val("select count(*)::int from organisations where id = $1", [stray])).toBe(0);
     await open(id, orgA);
     expect(await orgOf(id)).toBe(orgA);
   });
 
   it("can't be chosen by a signed-in person", async () => {
-    await expect(as(CLIENT_A, "select kayd_set_master('a@client.test')")).rejects.toThrow(/permission denied/);
+    await expect(as(CLIENT_A, "select kayd_add_master('a@client.test')")).rejects.toThrow(/permission denied/);
+    await expect(as(MASTER, "select kayd_remove_master('master@kayd.test')")).rejects.toThrow(/permission denied/);
     await as(CLIENT_A, "update kayd_staff set is_master = false");
     expect(await val("select id from kayd_staff where is_master")).toBe(MASTER);
   });

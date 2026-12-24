@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Creates a Kayd staff account. The console lets in only the master account, so
- * afterwards run this in Supabase: select public.kayd_set_master('<email>');
+ * Creates a Kayd staff account. The console lets in only master accounts, so
+ * afterwards run this in Supabase: select public.kayd_add_master('<email>');
  *
  *   npm run console:add-staff -- "Full Name" name@example.com
  *
@@ -76,4 +76,4 @@ if (mailError) {
 }
 
 console.log(`Done. ${name} <${email}> is Kayd staff. They have an email to choose a password.`);
-console.log(`To make this the console login, run in Supabase: select public.kayd_set_master('${email}');`);
+console.log(`To let this login in to the console, run in Supabase: select public.kayd_add_master('${email}');`);

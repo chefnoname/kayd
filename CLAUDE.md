@@ -48,8 +48,8 @@ lib/
   session-reset.ts — resetToPath(): hard reload that drops all cached client state
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
-scripts/add-kayd-staff.mjs — creates a Kayd staff account (npm run console:add-staff); then run kayd_set_master
-supabase/migrations/ — numbered SQL migrations (001–031)
+scripts/add-kayd-staff.mjs — creates a Kayd staff account (npm run console:add-staff); then run kayd_add_master
+supabase/migrations/ — numbered SQL migrations (001–032)
 styles/theme.css   — CSS custom properties for theming
 ```
 
@@ -96,16 +96,15 @@ styles/theme.css   — CSS custom properties for theming
 - `superadmin` — legacy, grants access to `/admin` root
 
 ## Kayd Console (internal admin)
-- For Kayd only, with one login: the master account. Any other `kayd_staff` row is refused once a
-  master is chosen. Kayd staff are NOT client staff: they have `app_metadata.kayd_staff = true`
+- For Kayd only. Only master accounts can sign in; any other `kayd_staff` row is refused. Kayd staff are NOT client staff: they have `app_metadata.kayd_staff = true`
   (only the service role can set it), a row in `kayd_staff`, and no organisation.
   `handle_new_user()` skips them. Staff are checked server-side on every page and API call.
 - `CONSOLE_HOST` (e.g. `console.kayd.live`): when set, `/console` only answers on that host and
   is 404 everywhere else. Unset locally, so use `localhost:3000/console`.
 - Money amounts are hidden by default. "Show amounts" needs a written reason, lasts 15 minutes,
   and is a `kayd_access_log` row with `expires_at`.
-- One **master account** (`kayd_staff.is_master`, unique index; set with
-  `select kayd_set_master('email')`) can open any organisation from its console page and work in the
+- A **master account** (`kayd_staff.is_master`; `select kayd_add_master('email')` and
+  `kayd_remove_master('email')`, which refuses the last one) can open any organisation from its console page and work in the
   normal app as that client's admin. Opening writes an `opened_account` row to `kayd_access_log`, and
   `kayd_master_access()` reads that row, so there is no access without a log line. It ends on
   "Close account" or after 8 hours. `current_org_id()` / `current_user_role()` answer for it.
