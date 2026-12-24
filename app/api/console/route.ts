@@ -193,7 +193,7 @@ async function handle(staff: ConsoleStaff, body: Body, origin: string) {
     // ── Master account: open a client's account as its admin ───────
     // The log row IS the access: kayd_master_access() reads it (030).
     case "open_account": {
-      if (!staff.isMaster) return bad("Only the master account can open a client's account.", 403);
+      if (!staff.isMaster) return bad("Only a master account can open a client's account.", 403);
       const orgId = id(body.organisationId);
       const org = orgId && (await loadOrg(orgId));
       if (!org) return bad("Organisation not found.", 404);
@@ -203,7 +203,7 @@ async function handle(staff: ConsoleStaff, body: Body, origin: string) {
     }
 
     case "close_account": {
-      if (!staff.isMaster) return bad("Only the master account can do this.", 403);
+      if (!staff.isMaster) return bad("Only a master account can do this.", 403);
       const { data: last } = await admin
         .from("kayd_access_log")
         .select("organisation_id, action")

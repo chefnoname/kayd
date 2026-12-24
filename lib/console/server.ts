@@ -30,8 +30,7 @@ export async function staffFromUserId(userId: string): Promise<ConsoleStaff | nu
     .is("removed_at", null);
   const data = (staff ?? []).find((s) => s.id === userId);
   if (!data) return null;
-  // The console login and the master account are the same single login: once a
-  // master is chosen, no other Kayd account gets in.
+  // Only master accounts get in to the console, once there is one.
   if (!data.is_master && (staff ?? []).some((s) => s.is_master)) return null;
   return { id: data.id, name: data.name, email: data.email, isMaster: data.is_master === true };
 }

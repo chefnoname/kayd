@@ -398,7 +398,8 @@ export const ACCESS_ACTION_LABEL: Record<string, string> = {
   subscription_updated: "Updated subscription",
   staff_invited: "Added Kayd staff",
   staff_removed: "Removed Kayd staff",
-  master_changed: "Became the master account",
+  master_changed: "Became a master account",
+  master_removed: "Stopped being a master account",
 };
 
 /** Quote a value for a CSV cell. */
