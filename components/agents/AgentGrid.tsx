@@ -44,7 +44,7 @@ import { UNCOLLECTED_BALANCE_THRESHOLD } from "@/lib/constants";
 import type { AgentFilter } from "./AgentSearchBar";
 import { ImportNoteButton } from "./ImportNoteButton";
 import { importNoteOf } from "./importQuestions";
-import { kaydGridTheme } from "./agentGridTheme";
+import { kaydGridTheme } from "@/components/shared/kaydGridTheme";
 import {
   ACTIONS_COLUMN_ID,
   BUILTIN_LABELS,

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { ReasonDialog } from "./ReasonDialog";
@@ -15,6 +16,7 @@ export function OrgActions({
   suspended,
   people,
   canOpen,
+  part,
 }: {
   organisationId: string;
   name: string;
@@ -22,6 +24,8 @@ export function OrgActions({
   people: number;
   /** Only the master account can open a client's account. */
   canOpen: boolean;
+  /** "open" is the header button; "status" is suspend or reactivate, for the danger zone. */
+  part: "open" | "status";
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -62,12 +66,13 @@ export function OrgActions({
           {error}
         </p>
       )}
-      {canOpen && (
-        <Button onClick={openAccount} disabled={busy}>
-          Open account
+      {part === "open" && canOpen && (
+        <Button onClick={openAccount} disabled={busy} className={styles.withIcon}>
+          <LogIn size={18} aria-hidden="true" />
+          {busy ? "Opening…" : "Open account"}
         </Button>
       )}
-      {suspended ? (
+      {part === "open" ? null : suspended ? (
         <Button variant="outline" onClick={reactivate} disabled={busy}>
           Reactivate
         </Button>

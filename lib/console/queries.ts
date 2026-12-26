@@ -198,6 +198,44 @@ export async function loadOrganisations(): Promise<OrgSummary[]> {
   });
 }
 
+export type PersonSummary = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  organisationId: string;
+  organisationName: string;
+  lockedAt: string | null;
+  lockedReason: string | null;
+  lastActive: string | null;
+};
+
+/** Every client person, across all organisations. */
+export async function loadPeople(): Promise<PersonSummary[]> {
+  const admin = createAdminClient();
+  const [people, orgs] = await Promise.all([
+    admin
+      .from("staff_users")
+      .select("id, name, email, role, organisation_id, locked_at, locked_reason")
+      .order("name"),
+    admin.from("organisations").select("id, name"),
+  ]);
+  if (people.error) throw new Error(people.error.message);
+  const orgName = new Map((orgs.data ?? []).map((o) => [o.id, o.name]));
+  const lastActive = await loadLastActiveMany(admin, (people.data ?? []).map((p) => p.id));
+  return (people.data ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    email: p.email,
+    role: p.role,
+    organisationId: p.organisation_id,
+    organisationName: orgName.get(p.organisation_id) ?? "No organisation",
+    lockedAt: p.locked_at,
+    lockedReason: p.locked_reason,
+    lastActive: lastActive(p.id),
+  }));
+}
+
 export type AccessLogLine = {
   id: number;
   createdAt: string;
