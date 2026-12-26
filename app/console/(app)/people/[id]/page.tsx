@@ -6,6 +6,8 @@ import { loadActivity } from "@/lib/console/queries";
 import { daysAgo, formatDate, formatDateTime } from "@/lib/console/format";
 import { PersonStatusPill } from "@/components/console/StatusPill";
 import { PersonActions } from "@/components/console/PersonActions";
+import { ActivityGrid } from "@/components/console/grids";
+import { toActivityRow } from "@/lib/console/rows";
 import styles from "../../../console.module.css";
 
 export const dynamic = "force-dynamic";
@@ -35,9 +37,13 @@ export default async function PersonPage({ params }: { params: { id: string } })
 
   return (
     <>
-      <Link href={`/console/organisations/${person.organisation_id}`} className={styles.back}>
-        ← {org?.name ?? "Organisation"}
-      </Link>
+      <nav aria-label="Breadcrumb" className={styles.crumbs}>
+        <Link href="/console/organisations">Organisations</Link>
+        <span aria-hidden="true">›</span>
+        <Link href={`/console/organisations/${person.organisation_id}`}>{org?.name ?? "Organisation"}</Link>
+        <span aria-hidden="true">›</span>
+        <span>{person.name}</span>
+      </nav>
       <header className={styles.header}>
         <div>
           <div className={styles.titleRow}>
@@ -45,7 +51,7 @@ export default async function PersonPage({ params }: { params: { id: string } })
             <PersonStatusPill lockedAt={person.locked_at} inactiveDays={daysAgo(lastActiveAt)} />
           </div>
           <p className={styles.lede}>
-            {person.role === "admin" ? "Admin" : "Staff"} at {org?.name ?? "an organisation"} · {person.email}
+            {person.role === "admin" ? "Admin" : "Staff"} at {org?.name ?? "an organisation"}. {person.email}
           </p>
         </div>
       </header>
@@ -97,33 +103,16 @@ export default async function PersonPage({ params }: { params: { id: string } })
             <p className={styles.cardNote}>Amounts are hidden. Open the full log to see them with a reason.</p>
           </div>
           <Link href={`/console/activity?org=${person.organisation_id}&person=${person.id}`} className={styles.back}>
-            Full activity log →
+            Full activity log
           </Link>
         </div>
-        {activity.length === 0 ? (
-          <p className={styles.empty}>Nothing recorded yet.</p>
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">What</th>
-                  <th scope="col">Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activity.map((a) => (
-                  <tr key={a.id}>
-                    <td className={styles.wrap}>{formatDateTime(a.createdAt)}</td>
-                    <td>{a.label}</td>
-                    <td>{a.detail}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <ActivityGrid
+          rows={activity.map((l) => toActivityRow(l, false))}
+          showOrganisation={false}
+          showPerson={false}
+          showAmount={false}
+          empty="Nothing recorded yet."
+        />
       </section>
     </>
   );

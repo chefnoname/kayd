@@ -60,8 +60,7 @@ export function PersonActions({
         )}
       </div>
       <p className={styles.muted}>
-        The reset link goes to {email}. Kayd never sees or sets passwords. Every action here is shown to the
-        client&apos;s admin.
+        The reset link goes to {email}. Kayd never sees or sets passwords. Every action here is logged for Kayd.
       </p>
       {error && (
         <p role="alert" className={styles.error}>
