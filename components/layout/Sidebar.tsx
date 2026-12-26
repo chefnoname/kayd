@@ -9,6 +9,8 @@ import { createClient } from "@/lib/supabase";
 import { attentionAtom } from "@/lib/atoms";
 import { useMasterAccess } from "@/components/shared/MasterAccessProvider";
 import { Skeleton, SkeletonText } from "@/components/shared/Skeleton";
+import { isHiddenHref } from "@/lib/pages";
+import { useHiddenPages } from "@/lib/use-hidden-pages";
 import { NAV_GROUPS, activeHref, type NavItem } from "./nav";
 import styles from "./Sidebar.module.css";
 
@@ -60,8 +62,12 @@ export function Sidebar() {
     current?.scrollIntoView({ inline: "center", block: "nearest" });
   }, [pathname, role]);
 
+  // Pages Kayd has switched off for this organisation.
+  const hiddenPages = useHiddenPages();
   const canSee = (item: NavItem) =>
-    (!item.roles || item.roles.includes(role)) && !(viewing && item.href === "/dashboard/profile");
+    (!item.roles || item.roles.includes(role)) &&
+    !(viewing && item.href === "/dashboard/profile") &&
+    !isHiddenHref(item.href, hiddenPages);
   const current = activeHref(
     pathname,
     NAV_GROUPS.flatMap((group) => group.items).filter(canSee)

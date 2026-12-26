@@ -16,6 +16,7 @@ import {
   siteUrl,
   type ConsoleStaff,
 } from "@/lib/console/server";
+import { SWITCHABLE_PAGES, cleanHiddenPages } from "@/lib/pages";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,49 @@ function bad(message: string, status = 400) {
 
 function text(v: unknown, max = 500): string {
   return typeof v === "string" ? v.trim().slice(0, max) : "";
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Invites someone into an organisation the same way a client admin does: a
+ * staff_invites row only the server can write, used up by handle_new_user().
+ * That trigger always makes a staff member, so an admin is promoted afterwards.
+ */
+async function invitePerson(
+  staff: ConsoleStaff,
+  org: { id: string },
+  person: { name: string; email: string; role: "admin" | "staff" },
+  origin: string
+): Promise<string | null> {
+  const admin = createAdminClient();
+  const { data: taken } = await admin.from("staff_users").select("id").ilike("email", person.email.replace(/[\\%_]/g, "\\$&")).limit(1);
+  if (taken && taken.length > 0) return `${person.email} already has a Kayd login.`;
+
+  const { data: invite, error: rowError } = await admin
+    .from("staff_invites")
+    .insert({ organisation_id: org.id, email: person.email, invited_by: staff.id })
+    .select("id")
+    .single();
+  if (rowError) return rowError.message;
+
+  const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(person.email, {
+    data: { invite_id: invite.id, name: person.name },
+    redirectTo: `${siteUrl() || origin}/auth/callback`,
+  });
+  // Still there if the invite failed or only re-sent an earlier one.
+  await admin.from("staff_invites").delete().eq("id", invite.id);
+  if (error) return error.message;
+
+  if (person.role === "admin" && invited.user) {
+    const { error: roleError } = await admin
+      .from("staff_users")
+      .update({ role: "admin" })
+      .eq("id", invited.user.id)
+      .eq("organisation_id", org.id);
+    if (roleError) return `Invited as staff, but could not make them an admin: ${roleError.message}`;
+  }
+  return null;
 }
 
 function id(v: unknown): string | null {
@@ -244,6 +288,71 @@ async function handle(staff: ConsoleStaff, body: Body, origin: string) {
       if (error) return bad(error.message, 500);
       await logKaydAccess(staff, { organisationId: org.id, action: "subscription_updated" });
       return NextResponse.json({ ok: true, message: "Subscription saved." });
+    }
+
+    // ── New organisations and people ──────────────────────────────────
+    case "create_org": {
+      const name = text(body.name, 120);
+      const adminName = text(body.adminName, 120);
+      const adminEmail = text(body.adminEmail, 200).toLowerCase();
+      if (name.length < 2) return bad("Give the organisation a name.");
+      if (adminName.length < 2) return bad("Give the admin's name.");
+      if (!EMAIL.test(adminEmail)) return bad("That email address doesn't look right.");
+      const status = text(body.status, 20) === "active" ? "active" : "trial";
+
+      const { data: org, error } = await admin
+        .from("organisations")
+        .insert({ name, status })
+        .select("id, name")
+        .single();
+      if (error) return bad(error.message, 500);
+
+      const problem = await invitePerson(staff, org, { name: adminName, email: adminEmail, role: "admin" }, origin);
+      if (problem) {
+        // Nothing has used the new organisation yet, so take it back out.
+        await admin.from("organisations").delete().eq("id", org.id);
+        return bad(problem);
+      }
+      await logKaydAccess(staff, { organisationId: org.id, action: "org_created", targetName: adminEmail });
+      return NextResponse.json({
+        ok: true,
+        organisationId: org.id,
+        message: `${org.name} created. An invite went to ${adminEmail}.`,
+      });
+    }
+
+    case "invite_person": {
+      const orgId = id(body.organisationId);
+      const org = orgId && (await loadOrg(orgId));
+      if (!org) return bad("Organisation not found.", 404);
+      if (org.status === "suspended") return bad("Reactivate the organisation before inviting people.");
+      const name = text(body.name, 120);
+      const email = text(body.email, 200).toLowerCase();
+      if (name.length < 2) return bad("Give the person's name.");
+      if (!EMAIL.test(email)) return bad("That email address doesn't look right.");
+      const role = text(body.role, 20) === "admin" ? "admin" : "staff";
+
+      const problem = await invitePerson(staff, org, { name, email, role }, origin);
+      if (problem) return bad(problem);
+      await logKaydAccess(staff, { organisationId: org.id, action: "invited_person", targetName: email });
+      return NextResponse.json({ ok: true, message: `Invite sent to ${email}.` });
+    }
+
+    // ── Pages ─────────────────────────────────────────────────────────
+    case "set_pages": {
+      const orgId = id(body.organisationId);
+      const org = orgId && (await loadOrg(orgId));
+      if (!org) return bad("Organisation not found.", 404);
+      const hidden = cleanHiddenPages(body.hiddenPages);
+      const { error } = await admin.from("organisations").update({ hidden_pages: hidden }).eq("id", org.id);
+      if (error) return bad("Pages can't be switched yet: the database update (033) has not been run.", 409);
+      const off = SWITCHABLE_PAGES.filter((p) => hidden.includes(p.key)).map((p) => p.label);
+      await logKaydAccess(staff, {
+        organisationId: org.id,
+        action: "pages_changed",
+        targetName: off.length ? `Off: ${off.join(", ")}` : "All pages on",
+      });
+      return NextResponse.json({ ok: true, message: "Pages saved." });
     }
 
     default:

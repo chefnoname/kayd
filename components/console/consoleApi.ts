@@ -4,7 +4,7 @@
 export async function consoleAction(
   action: string,
   payload: Record<string, unknown> = {}
-): Promise<{ message?: string; expiresAt?: string }> {
+): Promise<{ message?: string; expiresAt?: string; organisationId?: string }> {
   const res = await fetch("/api/console", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

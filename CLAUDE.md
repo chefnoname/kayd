@@ -47,10 +47,11 @@ lib/
   console/         — console server helpers (staff check, access log), queries, activity text,
                      attention.ts (Overview list + health), rows.ts (grid rows, formatted on the server)
   session-reset.ts — resetToPath(): hard reload that drops all cached client state
+  pages.ts         — pages Kayd can switch off per organisation (organisations.hidden_pages)
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
 scripts/add-kayd-staff.mjs — creates a Kayd staff account (npm run console:add-staff); then run kayd_add_master
-supabase/migrations/ — numbered SQL migrations (001–032)
+supabase/migrations/ — numbered SQL migrations (001–033)
 styles/theme.css   — CSS custom properties for theming
 ```
 
@@ -103,6 +104,10 @@ styles/theme.css   — CSS custom properties for theming
 - Pages: Overview (`/console`, what needs attention), Organisations, People, Activity log, Subscriptions, Search.
   Tables are AG Grid with the shared theme; load grids with next/dynamic so other routes ship none.
   Small uppercase labels (`.label`) are one or two words and never wrap.
+- Console actions also create an organisation with its first admin (`create_org`), invite a person
+  (`invite_person`: same `staff_invites` route as a client admin, then promoted if admin) and switch
+  pages off (`set_pages`). Switched-off pages vanish from the client's menu and show a notice
+  (`HiddenPageGate`); the data is not locked. A new switchable page goes in `lib/pages.ts`.
 - `CONSOLE_HOST` (e.g. `console.kayd.live`): when set, `/console` only answers on that host and
   is 404 everywhere else. Unset locally, so use `localhost:3000/console`.
 - Money amounts are hidden by default. "Show amounts" needs a written reason, lasts 15 minutes,

@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getConsoleStaff } from "@/lib/console/server";
 import { ConsoleNav } from "@/components/console/ConsoleNav";
 import { ConsoleSearch } from "@/components/console/ConsoleSearch";
+import { ConsoleBell } from "@/components/console/ConsoleBell";
 import { AuthBoundary } from "@/components/shared/AuthBoundary";
 import { ToastProvider } from "@/components/ui/toast";
 import styles from "../console.module.css";
@@ -20,6 +22,9 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
           <div className={styles.column}>
             <div className={styles.topbar}>
               <ConsoleSearch />
+              <Suspense fallback={null}>
+                <ConsoleBell />
+              </Suspense>
             </div>
             <main className={styles.main}>{children}</main>
           </div>

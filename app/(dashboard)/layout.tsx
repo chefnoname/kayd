@@ -12,6 +12,7 @@ import { MidnightSignOut } from "@/components/shared/MidnightSignOut";
 import { JotaiProvider } from "@/components/shared/JotaiProvider";
 import { AuthBoundary } from "@/components/shared/AuthBoundary";
 import { MasterAccessProvider } from "@/components/shared/MasterAccessProvider";
+import { HiddenPageGate } from "@/components/shared/HiddenPageGate";
 import { Suspense } from "react";
 import { RouteSkeleton } from "./RouteSkeleton";
 import styles from "./layout.module.css";
@@ -50,7 +51,9 @@ export default function DashboardLayout({
             <Sidebar />
             <div className={styles.content}>
               <AppHeader />
-              <main className={styles.main}>{children}</main>
+              <main className={styles.main}>
+                <HiddenPageGate>{children}</HiddenPageGate>
+              </main>
             </div>
           </div>
         </RateGateProvider>

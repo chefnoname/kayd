@@ -396,6 +396,8 @@ export const ACCESS_ACTION_LABEL: Record<string, string> = {
   suspended: "Suspended organisation",
   reactivated: "Reactivated organisation",
   subscription_updated: "Updated subscription",
+  org_created: "Created the organisation",
+  pages_changed: "Changed pages",
   staff_invited: "Added Kayd staff",
   staff_removed: "Removed Kayd staff",
   master_changed: "Became a master account",
