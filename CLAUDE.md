@@ -38,13 +38,14 @@ components/
   payouts/         — customer payouts, each with its own typed-in rate
   sales/           — Sales Transactions: collected pounds sold on for dollars
   setup/           — daily rate input
-  shared/          — cross-cutting (PageHeader, AccessDeniedToast, AuthBoundary)
-  console/         — Kayd Console client components
+  shared/          — cross-cutting (PageHeader, AccessDeniedToast, AuthBoundary, kaydGridTheme for AG Grid)
+  console/         — Kayd Console client components (tables are AG Grid: ConsoleGrid.tsx, loaded via grids.tsx)
 lib/
   supabase.ts      — browser client (PKCE, cookie storage adapter)
   supabase-admin.ts — service role client (server-only)
   org.ts           — org helper
-  console/         — console server helpers (staff check, access log), queries, activity text
+  console/         — console server helpers (staff check, access log), queries, activity text,
+                     attention.ts (Overview list + health), rows.ts (grid rows, formatted on the server)
   session-reset.ts — resetToPath(): hard reload that drops all cached client state
   utils.ts         — generic utils
 middleware.ts      — auth guard, role gating, daily-rate redirect
@@ -99,6 +100,9 @@ styles/theme.css   — CSS custom properties for theming
 - For Kayd only. Only master accounts can sign in; any other `kayd_staff` row is refused. Kayd staff are NOT client staff: they have `app_metadata.kayd_staff = true`
   (only the service role can set it), a row in `kayd_staff`, and no organisation.
   `handle_new_user()` skips them. Staff are checked server-side on every page and API call.
+- Pages: Overview (`/console`, what needs attention), Organisations, People, Activity log, Subscriptions, Search.
+  Tables are AG Grid with the shared theme; load grids with next/dynamic so other routes ship none.
+  Small uppercase labels (`.label`) are one or two words and never wrap.
 - `CONSOLE_HOST` (e.g. `console.kayd.live`): when set, `/console` only answers on that host and
   is 404 everywhere else. Unset locally, so use `localhost:3000/console`.
 - Money amounts are hidden by default. "Show amounts" needs a written reason, lasts 15 minutes,

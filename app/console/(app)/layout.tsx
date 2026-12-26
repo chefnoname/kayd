@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getConsoleStaff } from "@/lib/console/server";
 import { ConsoleNav } from "@/components/console/ConsoleNav";
+import { ConsoleSearch } from "@/components/console/ConsoleSearch";
 import { AuthBoundary } from "@/components/shared/AuthBoundary";
 import { ToastProvider } from "@/components/ui/toast";
 import styles from "../console.module.css";
@@ -16,7 +17,12 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
       <ToastProvider>
         <div className={styles.shell}>
           <ConsoleNav staffName={staff.name} />
-          <main className={styles.main}>{children}</main>
+          <div className={styles.column}>
+            <div className={styles.topbar}>
+              <ConsoleSearch />
+            </div>
+            <main className={styles.main}>{children}</main>
+          </div>
         </div>
       </ToastProvider>
     </AuthBoundary>

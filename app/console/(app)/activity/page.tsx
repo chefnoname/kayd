@@ -6,17 +6,12 @@ import { loadActivity, parseActivityFilters } from "@/lib/console/queries";
 import { ACTIVITY_TYPES } from "@/lib/console/activity";
 import { formatDateTime } from "@/lib/console/format";
 import { BreakGlass } from "@/components/console/BreakGlass";
+import { ActivityGrid } from "@/components/console/grids";
+import { toActivityRow } from "@/lib/console/rows";
 import { Button } from "@/components/ui/button";
 import styles from "../../console.module.css";
 
 export const dynamic = "force-dynamic";
-
-const TONE_CLASS = {
-  money: styles.pillOk,
-  edit: styles.pillWarn,
-  delete: styles.pillBad,
-  neutral: styles.pillInfo,
-} as const;
 
 export default async function ActivityPage({
   searchParams,
@@ -43,6 +38,12 @@ export default async function ActivityPage({
 
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(filters)) if (v) qs.set(k, v);
+  const typeHref = (type: string) => {
+    const p = new URLSearchParams(qs);
+    if (type) p.set("type", type);
+    else p.delete("type");
+    return `/console/activity${p.toString() ? `?${p}` : ""}`;
+  };
   const exportHref = `/api/console/activity/export${qs.toString() ? `?${qs}` : ""}`;
 
   return (
@@ -64,8 +65,7 @@ export default async function ActivityPage({
 
       {showAmounts && org ? (
         <div role="status" className={styles.noticeWarn}>
-          <strong>Amounts are visible for {org.name}</strong> until {formatDateTime(grantUntil)}. This was logged and the
-          client&apos;s admin can see it.
+          <strong>Amounts are visible for {org.name}</strong> until {formatDateTime(grantUntil)}. This was logged for Kayd.
         </div>
       ) : (
         <div role="status" className={styles.noticeInfo}>
@@ -76,7 +76,20 @@ export default async function ActivityPage({
         </div>
       )}
 
-      <form method="get" action="/console/activity" className={styles.filters}>
+      <nav aria-label="Kind of activity" className={styles.chips}>
+        {[{ value: "", label: "Everything" }, ...ACTIVITY_TYPES].map((t) => (
+          <Link
+            key={t.value}
+            href={typeHref(t.value)}
+            className={(filters.type ?? "") === t.value ? styles.chipOn : styles.chip}
+            aria-current={(filters.type ?? "") === t.value ? "true" : undefined}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      <form method="get" action="/console/activity" className={`${styles.card} ${styles.filters}`}>
         <label className={styles.field}>
           Organisation
           <select name="org" defaultValue={filters.org ?? ""} className={styles.control}>
@@ -104,17 +117,7 @@ export default async function ActivityPage({
             ))}
           </select>
         </label>
-        <label className={styles.field}>
-          Type
-          <select name="type" defaultValue={filters.type ?? ""} className={styles.control}>
-            <option value="">Everything</option>
-            {ACTIVITY_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {filters.type && <input type="hidden" name="type" value={filters.type} />}
         <label className={styles.field}>
           From
           <input type="date" name="from" defaultValue={filters.from ?? ""} className={styles.control} />
@@ -132,43 +135,14 @@ export default async function ActivityPage({
       </form>
 
       <section className={styles.card} aria-label="Activity">
-        {lines.length === 0 ? (
-          <p className={styles.empty}>Nothing matches these filters.</p>
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th scope="col">When</th>
-                  {!filters.org && <th scope="col">Organisation</th>}
-                  <th scope="col">Person</th>
-                  <th scope="col">What</th>
-                  <th scope="col">Detail</th>
-                  <th scope="col" className={styles.num}>Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((l) => (
-                  <tr key={l.id}>
-                    <td className={styles.wrap}>{formatDateTime(l.createdAt)}</td>
-                    {!filters.org && <td>{l.organisationName}</td>}
-                    <td>{l.actorName}</td>
-                    <td>
-                      <span className={TONE_CLASS[l.tone]}>{l.label}</span>
-                    </td>
-                    <td>{l.detail}</td>
-                    <td className={styles.num}>
-                      {l.amount ??
-                        (!showAmounts && l.tone === "money" ? <span className={styles.muted}>Hidden</span> : "")}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <ActivityGrid
+          rows={lines.map((l) => toActivityRow(l, showAmounts))}
+          showOrganisation={!filters.org}
+        />
       </section>
-      <p className={styles.footnote}>Showing the latest {lines.length} entries. Narrow the filters or export to see more.</p>
+      <p className={styles.footnote}>
+        The latest {lines.length} entries are loaded. Narrow the filters or export to see older ones.
+      </p>
     </>
   );
 }

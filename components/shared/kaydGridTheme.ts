@@ -2,8 +2,8 @@ import { themeQuartz } from "ag-grid-community";
 
 /**
  * AG Grid's Quartz theme dressed in Kayd's tokens (styles/theme.css), so the
- * Agents grid looks like the rest of the app's tables. Only imported by
- * AgentGrid, which the Agents page loads on demand.
+ * grids look like the rest of the app's tables. Only imported by grid components,
+ * which pages load on demand (next/dynamic), so other routes ship no AG Grid.
  */
 export const kaydGridTheme = themeQuartz.withParams({
   fontFamily: "var(--kayd-font-sans)",

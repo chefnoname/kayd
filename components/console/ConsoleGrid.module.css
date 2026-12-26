@@ -1,0 +1,143 @@
+/* Console grids (AG Grid). Colours, fonts and sizes come from the shared grid
+   theme (components/shared/kaydGridTheme.ts); this file styles cell contents. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.grid {
+  width: 100%;
+}
+
+/* Inside a card the card draws the border. */
+.grid :global(.ag-root-wrapper) {
+  border: 0;
+  border-radius: 0;
+}
+
+.grid :global(.ag-header-cell-text) {
+  font-weight: var(--kayd-font-weight-medium);
+  color: var(--kayd-text-muted);
+}
+
+/* Cells never wrap; content is vertically centred and cut with an ellipsis. */
+.grid :global(.ag-cell) {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid :global(.ag-cell-wrapper),
+.grid :global(.ag-cell-value) {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.grid :global(.ag-right-aligned-cell) {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.two {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 18px;
+}
+
+.two > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.link {
+  color: var(--kayd-night-shadow);
+  font-weight: var(--kayd-font-weight-semibold);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--kayd-night);
+  outline-offset: 1px;
+  border-radius: var(--kayd-radius-sm);
+}
+
+.sub {
+  color: var(--kayd-text-subtle);
+  font-size: var(--kayd-font-size-xs);
+}
+
+.muted {
+  color: var(--kayd-text-subtle);
+}
+
+.health {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kayd-space-2);
+  font-weight: var(--kayd-font-weight-semibold);
+}
+
+.health::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--kayd-radius-pill);
+  background: currentColor;
+}
+
+.ok {
+  color: var(--kayd-success);
+}
+
+.warn {
+  color: var(--kayd-warning);
+}
+
+.bad {
+  color: var(--kayd-danger);
+}
+
+.info {
+  color: var(--kayd-info);
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kayd-space-3);
+  padding: var(--kayd-space-3) var(--kayd-space-4);
+  border-top: 1px solid var(--kayd-border);
+  font-size: var(--kayd-font-size-sm);
+  color: var(--kayd-text-subtle);
+}
+
+.pageControls {
+  display: flex;
+  align-items: center;
+  gap: var(--kayd-space-3);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--kayd-space-10);
+  text-align: center;
+  color: var(--kayd-text-subtle);
+}
