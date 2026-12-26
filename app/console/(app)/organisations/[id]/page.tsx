@@ -12,6 +12,8 @@ import { getConsoleStaff } from "@/lib/console/server";
 import { OrgActions } from "@/components/console/OrgActions";
 import { SubscriptionEditor } from "@/components/console/SubscriptionEditor";
 import { PeopleGrid } from "@/components/console/grids";
+import { InvitePerson, PageSwitches } from "@/components/console/OrgForms";
+import { cleanHiddenPages } from "@/lib/pages";
 import styles from "../../../console.module.css";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +43,11 @@ export default async function OrganisationPage({ params }: { params: { id: strin
     getConsoleStaff(),
   ]);
   if (!org) notFound();
+
+  // Read on its own so the page still opens before migration 033 has been run.
+  const pages = await admin.from("organisations").select("hidden_pages").eq("id", params.id).maybeSingle();
+  const pagesReady = !pages.error;
+  const hiddenPages = cleanHiddenPages((pages.data as { hidden_pages?: unknown } | null)?.hidden_pages);
 
   const members = people ?? [];
   const adminPerson = members.find((p) => p.role === "admin");
@@ -134,7 +141,11 @@ export default async function OrganisationPage({ params }: { params: { id: strin
           <section className={styles.card} aria-labelledby="people-h">
             <div className={styles.cardHead}>
               <h2 id="people-h" className={styles.cardTitle}>People</h2>
-              <span className={styles.muted}>Open a person to reset access</span>
+              {suspended ? (
+                <span className={styles.muted}>Open a person to reset access</span>
+              ) : (
+                <InvitePerson organisationId={org.id} orgName={org.name} />
+              )}
             </div>
             <PeopleGrid rows={rows} showOrganisation={false} empty="No people yet." />
           </section>
@@ -194,6 +205,20 @@ export default async function OrganisationPage({ params }: { params: { id: strin
               </dl>
               {!dueLine(plan) && <p className={styles.cardNote}>Dates are typed in by hand until billing is connected.</p>}
             </div>
+          </section>
+
+          <section className={styles.card} aria-labelledby="pages-h">
+            <div className={styles.cardHead}>
+              <div>
+                <h2 id="pages-h" className={styles.cardTitle}>Pages</h2>
+                <p className={styles.cardNote}>Switch off pages this client doesn&apos;t use.</p>
+              </div>
+            </div>
+            {pagesReady ? (
+              <PageSwitches organisationId={org.id} hidden={hiddenPages} />
+            ) : (
+              <p className={styles.empty}>Needs the database update (033) before pages can be switched.</p>
+            )}
           </section>
 
           <section className={styles.danger} aria-labelledby="danger-h">

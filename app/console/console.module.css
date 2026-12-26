@@ -842,3 +842,178 @@
 .withIcon {
   gap: var(--kayd-space-2);
 }
+
+/* ── Page switches ───────────────────────────────────────── */
+.switches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.switches li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kayd-space-4);
+  padding: 6px var(--kayd-space-6);
+  border-bottom: 1px solid var(--kayd-border);
+}
+
+.switches li:last-child {
+  border-bottom: 0;
+}
+
+.switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kayd-space-2);
+  min-height: var(--kayd-touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--kayd-font-size-sm);
+  font-weight: var(--kayd-font-weight-semibold);
+  color: var(--kayd-text);
+  cursor: pointer;
+}
+
+.switch:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--kayd-night);
+  outline-offset: 2px;
+  border-radius: var(--kayd-radius-md);
+}
+
+.switchState {
+  width: 24px;
+  text-align: right;
+}
+
+.switchTrack {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: var(--kayd-radius-pill);
+  background: var(--kayd-text-subtle);
+}
+
+.switchTrack::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--kayd-radius-pill);
+  background: var(--kayd-surface);
+}
+
+.switchTrackOn {
+  composes: switchTrack;
+  background: var(--kayd-night);
+}
+
+.switchTrackOn::after {
+  left: 23px;
+}
+
+.switchError {
+  margin: 0;
+  padding: 0 var(--kayd-space-6) var(--kayd-space-4);
+}
+
+/* ── Top bar bell ────────────────────────────────────────── */
+.bell {
+  position: relative;
+  margin-left: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--kayd-touch-target);
+  height: var(--kayd-touch-target);
+  border: 1px solid var(--kayd-border-strong);
+  border-radius: var(--kayd-radius-md);
+  color: var(--kayd-text);
+}
+
+.bell:hover {
+  background: var(--kayd-sand-50);
+}
+
+.bell:focus-visible {
+  outline: 2px solid var(--kayd-night);
+  outline-offset: 2px;
+}
+
+.bellCount {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: var(--kayd-radius-pill);
+  background: var(--kayd-danger);
+  color: var(--kayd-text-inverse);
+  font-size: var(--kayd-font-size-xs);
+  font-weight: var(--kayd-font-weight-bold);
+  line-height: 20px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Service health ──────────────────────────────────────── */
+.health {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.health li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kayd-space-3);
+  padding: var(--kayd-space-3) var(--kayd-space-6);
+  border-bottom: 1px solid var(--kayd-border);
+  font-size: var(--kayd-font-size-md);
+}
+
+.health li:last-child {
+  border-bottom: 0;
+}
+
+.healthOk,
+.healthBad {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kayd-space-2);
+  font-size: var(--kayd-font-size-sm);
+  font-weight: var(--kayd-font-weight-semibold);
+  white-space: nowrap;
+}
+
+.healthOk {
+  color: var(--kayd-success);
+}
+
+.healthBad {
+  color: var(--kayd-danger);
+}
+
+.healthOk::before,
+.healthBad::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--kayd-radius-pill);
+  background: currentColor;
+}
