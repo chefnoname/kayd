@@ -4,6 +4,7 @@ import { matches } from "@/lib/console/attention";
 import { toOrgRow } from "@/lib/console/rows";
 import { getConsoleStaff } from "@/lib/console/server";
 import { OrgGrid } from "@/components/console/grids";
+import { AddOrganisation } from "@/components/console/OrgForms";
 import styles from "../../console.module.css";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,9 @@ export default async function OrganisationsPage({
         <div>
           <h1 className={styles.title}>Organisations</h1>
           <p className={styles.lede}>Every client business using Kayd. Whatever needs attention comes first.</p>
+        </div>
+        <div className={styles.actions}>
+          <AddOrganisation />
         </div>
       </header>
 

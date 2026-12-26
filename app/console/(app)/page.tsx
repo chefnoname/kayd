@@ -5,6 +5,7 @@ import { buildAttention, type AttentionItem } from "@/lib/console/attention";
 import { toActivityRow } from "@/lib/console/rows";
 import { daysAgo, formatDate } from "@/lib/console/format";
 import { ActivityGrid } from "@/components/console/grids";
+import { checkServices } from "@/lib/console/health";
 import styles from "../console.module.css";
 
 export const dynamic = "force-dynamic";
@@ -25,10 +26,11 @@ const QUICK: { href: string; title: string; note: string; icon: LucideIcon }[] =
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export default async function OverviewPage() {
-  const [orgs, people, activity] = await Promise.all([
+  const [orgs, people, activity, services] = await Promise.all([
     loadOrganisations(),
     loadPeople(),
     loadActivity({ org: null, person: null, type: null, from: null, to: null }, false, 8),
+    checkServices(),
   ]);
   const now = new Date();
   const attention = buildAttention(orgs, people, now);
@@ -84,7 +86,7 @@ export default async function OverviewPage() {
       </section>
 
       <div className={styles.split}>
-        <section className={styles.card} aria-labelledby="attention-h">
+        <section className={styles.card} aria-labelledby="attention-h" id="attention">
           <div className={styles.cardHead}>
             <h2 id="attention-h" className={styles.cardTitle}>Needs attention</h2>
             {attention.length > 0 && <span className={styles.muted}>Most urgent first</span>}
@@ -111,6 +113,7 @@ export default async function OverviewPage() {
           )}
         </section>
 
+        <div className={styles.stack}>
         <section className={styles.card} aria-labelledby="quick-h">
           <div className={styles.cardHead}>
             <h2 id="quick-h" className={styles.cardTitle}>Quick actions</h2>
@@ -132,6 +135,22 @@ export default async function OverviewPage() {
             ))}
           </ul>
         </section>
+
+        <section className={styles.card} aria-labelledby="health-h">
+          <div className={styles.cardHead}>
+            <h2 id="health-h" className={styles.cardTitle}>Kayd services</h2>
+            <span className={styles.muted}>Checked just now</span>
+          </div>
+          <ul className={styles.health}>
+            {services.map((s) => (
+              <li key={s.name}>
+                <span>{s.name}</span>
+                <span className={s.ok ? styles.healthOk : styles.healthBad}>{s.ok ? "Working" : "Not answering"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        </div>
       </div>
 
       <section className={styles.card} aria-labelledby="latest-h">
